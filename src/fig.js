@@ -22,7 +22,7 @@ function instant(cle, ms) {
     if (t < tr) { const u = t / tr; return Math.round(a + (b - a) * (lin ? u : u * u * (3 - 2 * u))); } t -= tr; }
   return 0;
 }
-const fixe = (cle, i, alt) => `<img class="mvt" src="${IMG.fx[planche(cle)][i]}" width="480" height="360" alt="${alt}">`;
+const fixe = (cle, i, alt) => `<span class="cadre"><img class="mvt" src="${IMG.fx[planche(cle)][i]}" width="480" height="360" alt="${alt}"></span>`;
 const animation = (cle, alt) => { const p = IMG.pl[planche(cle)]; return `<div class="anim" role="img" aria-label="${alt}" data-anim="${cle}" style="background-image:url(${p.u});background-size:${p.c * 100}% ${p.l * 100}%"></div>`; };
 function placer(el, n) { const p = IMG.pl[planche(el.dataset.anim)]; el.style.backgroundPosition = `${p.c > 1 ? n % p.c / (p.c - 1) * 100 : 0}% ${p.l > 1 ? Math.floor(n / p.c) / (p.l - 1) * 100 : 0}%`; }
 const photo = (id, alt = '') => `<img class="plat" src="${IMG.ph[id]}" width="640" height="480" alt="${alt}">`;

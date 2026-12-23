@@ -20,12 +20,12 @@ const script = poser('appli.js', `{\nconst IMG = ${JSON.stringify(IMG)};\n${['da
 
 cpSync('icones', 'public/icones', { recursive: true });
 fichiers.push('/manifest.webmanifest', '/icones/icone-192.png');
-writeFileSync('public/manifest.webmanifest', JSON.stringify({ name: 'Prépa jujitsu', short_name: 'Prépa', lang: 'fr', start_url: '/', scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff', icons: [
+writeFileSync('public/manifest.webmanifest', JSON.stringify({ name: 'Prépa jujitsu', short_name: 'Prépa', lang: 'fr', start_url: '/', scope: '/', display: 'standalone', background_color: '#1f2a3c', theme_color: '#1f2a3c', icons: [
   { src: '/icones/icone-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icones/icone-512.png', sizes: '512x512', type: 'image/png' }, { src: '/icones/masque-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }));
 const page = `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Prépa jujitsu</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#1f2a3c">
 <meta name="apple-mobile-web-app-title" content="Prépa"><link rel="apple-touch-icon" href="/icones/apple.png"><link rel="icon" href="/icones/favicon.png">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="preload" href="${police}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${style}"></head><body>
 <nav aria-label="Sections"></nav><main></main>
