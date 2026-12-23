@@ -3,7 +3,9 @@ import { promisify } from 'node:util';
 import { ecrire, lire } from './_stockage.js';
 
 const scrypt = promisify(scryptCb), AN = 365 * 24 * 3600, COOKIE = 'suivi';
-const CLE = /^(faits|genou|poids|menu|achats|sac)\/[A-Za-z0-9/-]{1,80}$/;
+const CLE = /^(faits|genou|poids|menu|achats|sac|activites|choix)\/[A-Za-z0-9/-]{1,80}$/;
+// Une page restée sur l'ancienne version ne connaît pas ces rubriques et les effacerait : on ne les lui montre pas
+const RECENTE = /^(activites|choix)\//;
 
 const signer = (exp, cle) => createHmac('sha256', cle).update(`suivi.${exp}`).digest('hex');
 const egal = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
@@ -37,7 +39,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) return res.status(405).json({});
   try {
-    const { action, mdp, entrees } = req.body || {}, acces = (await lire('acces.json'))?.donnees;
+    const { action, mdp, entrees, v } = req.body || {}, acces = (await lire('acces.json'))?.donnees;
     if (action === 'sortir') { res.setHeader('Set-Cookie', cookie('', 0)); return res.status(200).json({}); }
     if (action === 'creer' || action === 'entrer') {
       if (typeof mdp !== 'string' || mdp.length < 10 || mdp.length > 200) return res.status(action === 'creer' ? 400 : 403).json({});
@@ -52,7 +54,7 @@ export default async function handler(req, res) {
     if (!acces || !connecte(req, acces)) return res.status(401).json({ existe: Boolean(acces) });
     if (action !== 'synchro' || !entrees || typeof entrees !== 'object') return res.status(400).json({});
     const tout = await synchro(entrees);
-    return tout ? res.status(200).json({ entrees: tout }) : res.status(503).json({});
+    return tout ? res.status(200).json({ entrees: v >= 2 ? tout : Object.fromEntries(Object.entries(tout).filter(([k]) => !RECENTE.test(k))) }) : res.status(503).json({});
   } catch (e) {
     console.error(e);
     return res.status(500).json({});

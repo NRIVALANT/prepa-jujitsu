@@ -10,7 +10,7 @@ const maj = s => s[0].toUpperCase() + s.slice(1);
 const nb = (x, d = 1) => x.toLocaleString('fr-FR', { maximumFractionDigits: d });
 const auj = () => iso(new Date());
 
-const vide = () => ({ faits: {}, genou: {}, poids: {}, menu: {}, achats: {}, sac: {} });
+const vide = () => ({ faits: {}, genou: {}, poids: {}, menu: {}, achats: {}, sac: {}, activites: {}, choix: {} });
 const DATE = /^\d{4}-\d\d-\d\d$/, OBJ = x => x && typeof x === 'object' ? x : {};
 // Ne garde que des valeurs attendues : sert au chargement et à l'import
 function nettoyer(x) {
@@ -21,6 +21,8 @@ function nettoyer(x) {
   for (const [k, v] of Object.entries(OBJ(x.menu))) if (/^\d{4}-\d\d-\d\d\/(matin|midi|gouter|soir)$/.test(k) && Object.hasOwn(RE, v)) s.menu[k] = v;
   for (const [k, v] of Object.entries(OBJ(x.achats))) if (/^\d{4}-\d\d-\d\d\/[a-z]+$/.test(k) && v) s.achats[k] = 1;
   for (const [k, v] of Object.entries(OBJ(x.sac))) if (SAC[k] && v) s.sac[k] = 1;
+  for (const [k, v] of Object.entries(OBJ(x.activites))) if (/^\d{4}-\d\d-\d\d\/[a-z0-9]{1,12}$/.test(k) && typeof v === 'string' && lireActivite(v)) s.activites[k] = v;
+  for (const [d, v] of Object.entries(OBJ(x.choix))) if (DATE.test(d) && ['absent', 'prevu'].includes(v)) s.choix[d] = v;
   return s;
 }
 let S = vide(), memoire = true, Synchro = null; // Synchro : ajouté par la version en ligne
@@ -34,14 +36,15 @@ const js = d => dte(d).getDay();
 const lundi = d => plus(d, -((js(d) + 6) % 7));
 const nomSem = w => w === 0 ? 'Reprise en douceur' : w === 9 ? 'Fraîcheur et compétition' : w > 9 ? 'Préparation terminée' : BLOCS[w < 4 ? 0 : w < 7 ? 1 : 2].nom;
 
-function seance(d) {
+// La séance écrite d'avance ; seance(d), dans adapte.js, l'ajuste à ce qui a été noté
+function prevu(d, g = S.genou[d]) {
   const w = semaine(d), j = js(d), it = ([ex, dose, note], repos = 60) => ({ ex, dose, note: note || '', repos });
   if (d === JOUR_J) return { t: 'Championnats de France', s: 'Moins de 77 kg, à Villebon.', l: [], jourJ: true };
   if (w > 9 || d > JOUR_J) return { t: 'Récupération', s: 'La préparation est terminée. Repos, marche et sommeil.', l: [] };
   if (w === 0) return { t: 'Reprise en douceur', s: 'Deux séances comme celle-ci par semaine, avec un jour de repos entre les deux. Choisis tes jours.', ech: ECHAUF.map(x => it(x, 0)), l: REPRISE.map(x => it(x)) };
   if (w === 9) { const x = SEM9[j]; return { ...x, l: x.l.map(y => it(y, y[0] === "uchikomi" ? 120 : 0)), sac: j === 5 }; }
-  const b = BLOCS[w < 4 ? 0 : w < 7 ? 1 : 2], g = S.genou[d];
-  let l = b.l.filter(x => x[0] === j && x[2][w - b.de]).map(([, ex, r, note]) => it([ex, r[w - b.de], note], ex === 'uchikomi' && w > 6 ? 50 : ex === 'pieds-poings' ? 180 : ['corde', 'fente-basse', 'papillon'].includes(ex) ? 0 : EX[ex].g === 'Hanches' ? 45 : b.repos));
+  const b = BLOCS[w < 4 ? 0 : w < 7 ? 1 : 2];
+  let l = b.l.filter(x => x[0] === j && x[2][w - b.de]).map(([, ex, r, note]) => it([ex, r[w - b.de], note], ex === 'uchikomi' && w > 6 ? 50 : ex === 'pieds-poings' ? 180 : ['corde', 'fente-basse', 'papillon'].includes(ex) ? 0 : EX[ex].g === 'Hanches' ? 45 : b.repos)).map((x, i) => ({ ...x, i }));
   if (g === 'gene' || g === 'mal') l = l.filter(x => !['petits-sauts', 'fente-basse'].includes(x.ex)).map(x => x.ex === 'corde' ? { ...x, ex: 'shadow', note: 'à la place de la corde' } : x);
   const r = { t: SPORT[j], s: '', l, conseil: l.length ? b.conseil : '' };
   if (j === 6) { r.ech = ECHAUF.map(x => it(x, 0)); r.s = w === 4 ? 'Semaine volontairement plus légère, pour récupérer.' : 'La séance principale de la semaine.'; }
@@ -55,7 +58,8 @@ function seance(d) {
 }
 const series = dose => +(dose.match(/^(\d+) (?:x|fois|rounds)/)?.[1] || 1);
 function duree(dose) { if (/fois$/.test(dose)) return 60; const m = dose.match(/(\d+) (s|min)$/); return m ? m[1] * (m[2] === 'min' ? 60 : 1) : 0; }
-const cleIt = (x, i, e) => (e ? 'e' : 's') + i + '-' + x.ex;
+// x.i : place d'origine dans la séance, pour que les séries cochées restent les bonnes quand la liste change
+const cleIt = (x, i, e) => (e ? 'e' : 's') + (x.i ?? i) + '-' + x.ex;
 
 /* Repas */
 const nut = id => Object.entries(RE[id].i).reduce((s, [a, g]) => [s[0] + AL[a][1] * g / 100, s[1] + AL[a][2] * g / 100], [0, 0]);
@@ -82,18 +86,18 @@ function vueJour() {
     <div class="jours"><button id="av" data-a="jour" data-n="-1" aria-label="Jour précédent">‹</button><span>${maj(fr(d))}</span><button id="ap" data-a="jour" data-n="1" aria-label="Jour suivant">›</button></div>
     <h1>${q.t}</h1><p class="chapo">${q.s}</p>
     <p class="etat">${w > 0 && w < 10 ? `Semaine ${w} : ${nomSem(w).toLowerCase()}. ` : ''}${r > 0 ? `Encore ${r} jour${r > 1 ? "s" : ""} avant les France.` : r === 0 ? 'C’est aujourd’hui.' : ''}</p>
-    ${tot ? `<div class="jauge" role="img" aria-label="${fait} séries faites sur ${tot}"><i style="width:${fait / tot * 100}%"></i></div><p class="petit">${fait === tot ? 'Séance terminée, bien joué.' : `${fait} séries sur ${tot}`}</p>` : ''}
+    ${tot ? `<div class="jauge" role="img" aria-label="${fait} séries faites sur ${tot}"><i style="width:${fait / tot * 100}%"></i></div><p class="petit">${fait === tot ? 'Séance terminée, bien joué.' : `${fait} série${fait > 1 ? 's' : ''} sur ${tot}`}</p>` : ''}
     ${d !== auj() ? `<button id="auj" class="bouton" data-a="auj">Revenir à aujourd’hui</button>` : ''}</div>
     <div class="grand">${animation(EX[premier].fig, EX[premier].n)}</div></div></section>
-  <div class="large cols"><div>
-    ${tot ? `<div class="genou"><h2>Tes genoux aujourd’hui</h2><div class="choix">${[['ok', 'Rien à signaler'], ['gene', 'Une gêne'], ['mal', 'Une douleur']].map(([k, t]) => `<button id="g-${k}" data-a="genou" data-v="${k}" aria-pressed="${g === k}">${t}</button>`).join('')}</div>
+  <div class="large cols"><div>${blocAdapte(d, q)}
+    ${tot || activites(d).length ? `<div class="genou"><h2>Tes genoux aujourd’hui</h2><div class="choix">${[['ok', 'Rien à signaler'], ['gene', 'Une gêne'], ['mal', 'Une douleur']].map(([k, t]) => `<button id="g-${k}" data-a="genou" data-v="${k}" aria-pressed="${g === k}">${t}</button>`).join('')}</div>
     ${g === 'gene' ? '<p class="alerte">La corde devient du shadow-boxing et les petits sauts et l’étirement à genou sont retirés. Reste sur des amplitudes confortables.</p>' : g === 'mal' ? '<p class="alerte">La corde devient du shadow-boxing et les petits sauts et l’étirement à genou sont retirés. Saute aussi tout exercice qui réveille la douleur. Si le genou gonfle, se bloque ou lâche, arrête et consulte un médecin ou un kiné.</p>' : ''}</div>` : ''}
     ${q.ech ? `<h2>Échauffement, 8 min</h2>${liste(q.ech, 1)}` : ''}
-    ${q.l.length ? `<h2>${q.ech ? 'Séance' : 'À ajouter'}</h2>${q.conseil ? `<p>${q.conseil}</p>` : ''}${liste(q.l, 0)}` : ''}
+    ${q.l.length ? `<h2>${q.ech ? 'Séance' : q.soir ? 'Séance du soir' : 'À ajouter'}</h2>${q.conseil ? `<p>${q.conseil}</p>` : ''}${liste(q.l, 0)}` : ''}
     ${q.tech ? `<h2>Pendant le cours</h2><p><b>${q.tech[0]}.</b> ${maj(q.tech[1])}. ${q.tech[2]}</p>` : ''}
     ${q.jourJ ? `<h2>Déroulé de la journée</h2><dl class="deroule">${JOURJ.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''}
     ${q.sac || q.jourJ ? `<h2>Ton sac</h2><ul class="coches">${SAC.map((t, i) => `<li><label><input type="checkbox" id="sac-${i}" data-a="sac" data-i="${i}" ${S.sac[i] ? 'checked' : ''}> ${t}</label></li>`).join('')}</ul>` : ''}
-  </div><aside><h2>À manger</h2>${q.jourJ ? '<p>Petit-déjeuner léger si le poids le permet, puis pain, banane et eau après la pesée. Un vrai repas t’attend après le dernier combat.</p>' : `<p>${jourFec(d)}</p>${repasDu(d)}`}</aside></div>`;
+  </div><aside><h2>À manger</h2>${q.jourJ ? '<p>Petit-déjeuner léger si le poids le permet, puis pain, banane et eau après la pesée. Un vrai repas t’attend après le dernier combat.</p>' : `<p>${jourFec(d)}</p>${surcharge(d).n && semaine(d) < 8 ? '<p>Tu as dépensé plus que prévu : ajoute une portion de féculents ce soir et bois davantage.</p>' : ''}${repasDu(d)}`}</aside></div>`;
 }
 const repasDu = (d, change) => `<ul class="repas">${menuDu(d).map(m => `<li><a href="#re-${m.id}">${photo(m.id)}</a><div><small>${m.nom}</small><a class="titre" href="#re-${m.id}">${RE[m.id].n}</a>${change ? `<button id="ch-${d}-${m.k}" class="lien" data-a="changer" data-d="${d}" data-c="${m.k}">Changer</button>` : ''}</div></li>`).join('')}</ul>`;
 
@@ -101,8 +105,8 @@ function vueProgramme() {
   const w = semaineVue ?? Math.min(9, semaine(jour)), l0 = w ? plus(DEBUT, (w - 1) * 7) : lundi(jour < DEBUT ? jour : auj() < DEBUT ? auj() : '2027-01-04');
   return `<section class="tapis bas"><div class="large"><h1>Programme</h1><p class="chapo">Du 11 janvier au 13 mars, avec une reprise douce avant.</p>
   <div class="semaines" role="group" aria-label="Semaines">${Array.from({ length: 10 }, (_, i) => `<button id="w-${i}" class="b${i && i < 4 ? 1 : i > 3 && i < 7 ? 2 : i > 6 && i < 9 ? 3 : i === 9 ? 4 : 0}" data-a="sem" data-w="${i}" aria-pressed="${i === w}">${i ? 'S' + i : 'Reprise'}</button>`).join('')}</div></div></section>
-  <div class="large"><h2>${w ? 'Semaine ' + w + ' : ' : ''}${w ? nomSem(w).toLowerCase() : nomSem(w)}</h2><p>${w ? `Du ${fr(l0, { day: 'numeric', month: 'long' })} au ${fr(plus(l0, 6), { day: 'numeric', month: 'long' })}. ` : ''}${w === 0 ? 'Deux séances par semaine jusqu’au 10 janvier, les jours de ton choix.' : w === 9 ? 'Le travail est fait : tu gardes la vitesse et tu arrives frais.' : BLOCS[w < 4 ? 0 : w < 7 ? 1 : 2].conseil}</p>
-  <ul class="plan">${(w === 0 ? [jour < DEBUT ? jour : l0] : Array.from({ length: 7 }, (_, i) => plus(l0, i))).map(d => { const q = seance(d); return `<li class="${d === auj() ? 'ici' : ''}"><button id="d-${d}" data-a="ouvrir" data-d="${d}"><span class="quand">${w ? maj(fr(d, { weekday: 'long' })) : 'À faire 2 fois'}</span><span class="quoi">${q.t}</span><span class="det">${q.l.length ? q.l.map(x => `${EX[x.ex].n} ${x.dose}`).join(', ') : q.s}</span></button></li>`; }).join('')}</ul>
+  <div class="large"><h2>${w ? 'Semaine ' + w + ' : ' : ''}${w ? nomSem(w).toLowerCase() : nomSem(w)}</h2><p>${w ? `Du ${fr(l0, { day: 'numeric', month: 'long' })} au ${fr(plus(l0, 6), { day: 'numeric', month: 'long' })}. ` : ''}${w === 0 ? 'Deux séances par semaine jusqu’au 10 janvier, les jours de ton choix. Une course ou un autre sport compte pour une séance.' : w === 9 ? 'Le travail est fait : tu gardes la vitesse et tu arrives frais.' : BLOCS[w < 4 ? 0 : w < 7 ? 1 : 2].conseil}</p>
+  <ul class="plan">${(w === 0 ? [l0] : Array.from({ length: 7 }, (_, i) => plus(l0, i))).map(d => { const q = w ? seance(d) : prevu(d); return `<li class="${d === auj() ? 'ici' : ''}"><button id="d-${d}" data-a="ouvrir" data-d="${d}"><span class="quand">${w ? maj(fr(d, { weekday: 'long' })) : 'À faire 2 fois'}</span><span class="quoi">${q.t}${w && q.raisons.length ? ' <em>adapté</em>' : ''}</span><span class="det">${q.l.length ? q.l.map(x => `${EX[x.ex].n} ${x.dose}`).join(', ') : q.s}</span></button></li>`; }).join('')}</ul>
   <h2>Face aux ceintures noires</h2><p>Peu de techniques, très bien maîtrisées, et un combat mené là où ta boxe aide.</p>
   <ol class="combat"><li><b>Marquer à distance.</b> Une ou deux frappes, puis sors de l’axe avant la saisie. Les coups de poing directs à la tête sont sanctionnés.</li><li><b>Choisir la saisie.</b> Juste après une frappe, jamais en reculant. Une projection forte, un contre.</li><li><b>Sortir vite du sol.</b> Une immobilisation de moins de 10 s ne donne aucun point : bouge dès la première seconde.</li><li><b>Éviter les pénalités.</b> Chaque faute mineure donne 1 point à l’adversaire.</li></ol>
   <p><a href="https://claude.ai/code/artifact/ea27c8f9-9864-42de-bfb9-9855f256df4c">Ouvrir le document de préparation complet</a></p></div>`;
@@ -151,9 +155,13 @@ function vueSuivi() {
   <form id="fp" class="barre"><label>Date <input type="date" id="pd" value="${auj()}" max="${auj()}" required></label><label>Poids en kg <input type="text" inputmode="decimal" id="pk" placeholder="75,2" required></label><button class="bouton">Enregistrer</button></form><p id="perr" class="petit" role="alert"></p></div></section>
   <div class="large cols"><div><h2>Courbe de poids</h2>${P1.length ? courbe(P1) + `<ul class="hist">${P1.slice().reverse().slice(0, 12).map(([d, k]) => `<li><span>${maj(fr(d, { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b>${nb(k)} kg</b><button id="x-${d}" class="lien" data-a="oter" data-d="${d}" aria-label="Supprimer la pesée du ${fr(d)}">Supprimer</button></li>`).join('')}</ul>` : '<p>La courbe apparaît à la première pesée, avec la limite de 77 kg.</p>'}</div>
   <aside><h2>Séances</h2><p>${jf.length ? `${jf.length} ${jf.length > 1 ? 'jours' : 'jour'} d’entraînement noté${jf.length > 1 ? 's' : ''}. Dernier : ${fr(jf[0])}.` : 'Coche tes séries dans l’onglet Jour, elles s’ajoutent ici.'}</p>
-  <h2>Genoux</h2><p>${gn.length ? gn.slice(0, 6).map(([d, v]) => `${maj(fr(d, { day: 'numeric', month: 'long' }))} : ${v === 'mal' ? 'douleur' : 'gêne'}`).join('<br>') : 'Aucune gêne notée.'}</p>
+  ${listeActivites()}<h2>Genoux</h2><p>${gn.length ? gn.slice(0, 6).map(([d, v]) => `${maj(fr(d, { day: 'numeric', month: 'long' }))} : ${v === 'mal' ? 'douleur' : 'gêne'}`).join('<br>') : 'Aucune gêne notée.'}</p>
   ${Synchro ? Synchro.vue() : '<h2>Passer le suivi d’un appareil à l’autre</h2><p>Ton PC et ton téléphone gardent chacun leur suivi. Copie-le ici, puis colle-le sur l’autre appareil.</p>'}<button id="exp" class="bouton" data-a="exporter">Copier mon suivi</button>
   <label class="bloc">Suivi à coller<textarea id="imp" rows="3"></textarea></label><button id="impb" class="bouton" data-a="importer">Remplacer le suivi de cet appareil</button><p id="etat" class="petit" role="status">${memoire ? '' : 'Ce navigateur ne garde pas les données : ton suivi disparaîtra à la fermeture.'}</p></aside></div>`;
+}
+function listeActivites() {
+  const l = Object.keys(S.activites).sort().reverse().slice(0, 8);
+  return l.length ? `<h2>Activités ajoutées</h2><p>${l.map(k => `${maj(fr(k.slice(0, 10), { day: 'numeric', month: 'long' }))} : ${direActivite(lireActivite(S.activites[k])).toLowerCase()}`).join('<br>')}</p>` : '';
 }
 function courbe(p) {
   const v = p.map(x => x[1]), lo = Math.min(74, ...v) - .5, hi = Math.max(77, ...v) + .5, n = Math.max(1, ecart(p[0][0], p.at(-1)[0])), X = d => p.length < 2 ? 330 : 44 + ecart(p[0][0], d) / n * 540, Y = k => 210 - (k - lo) / (hi - lo) * 190;
@@ -184,8 +192,8 @@ function minuteur(s, titre) {
 }
 async function copier(t, b, zone) { try { await navigator.clipboard.writeText(t); b.textContent = 'Copié'; } catch { const z = $(zone); z.classList.remove('cache'); z.value = t; z.focus(); z.select(); b.textContent = 'Sélectionné : fais Copier'; } }
 const ACT = {
-  jour: b => { jour = plus(jour, +b.dataset.n); }, auj: () => { jour = auj(); },
-  ouvrir: b => { jour = b.dataset.d; location.hash = 'jour'; return false; }, sem: b => { semaineVue = +b.dataset.w; },
+  jour: b => { jour = plus(jour, +b.dataset.n); saisieA = null; }, auj: () => { jour = auj(); saisieA = null; },
+  ouvrir: b => { jour = b.dataset.d; saisieA = null; location.hash = 'jour'; return false; }, sem: b => { semaineVue = +b.dataset.w; },
   serie: b => { const { k, j, n, r } = b.dataset, f = S.faits[jour] ??= {}, a = f[k] || 0; f[k] = +j < a ? +j : +j + 1; if (f[k] > a && f[k] < +n && +r) minuteur(+r, 'Repos'); if (!f[k]) delete f[k]; garder(); },
   chrono: b => { minuteur(+b.dataset.s, b.dataset.t); return false; }, stop: () => { clearInterval(tic); $('#minuteur').hidden = true; return false; },
   genou: b => { if (S.genou[jour] === b.dataset.v) delete S.genou[jour]; else S.genou[jour] = b.dataset.v; garder(); },
@@ -196,9 +204,16 @@ const ACT = {
   sac: b => { if (b.checked) S.sac[b.dataset.i] = 1; else delete S.sac[b.dataset.i]; garder(); return false; },
   copier: b => { copier($('#texte').value, b, '#texte'); return false; }, exporter: b => { copier(JSON.stringify(S), b, '#imp'); return false; },
   importer: () => { let x; try { x = JSON.parse($('#imp').value); if (!x || !x.faits || !x.poids) throw 0; } catch { $('#etat').textContent = 'Ce texte n’est pas un suivi. Copie-le en entier depuis l’autre appareil.'; return false; } S = nettoyer(x); garder(); dessiner(); $('#etat').textContent = 'Suivi remplacé.'; return false; },
+  ajouter: () => { saisieA = { ...NEUVE }; }, fermerA: () => { saisieA = null; }, effort: b => { saisieA.effort = +b.dataset.v; },
+  couru: () => { saisieA = { ...NEUVE, type: 'fractionne', effort: 3 }; },
+  choix: b => { if (b.dataset.v) S.choix[jour] = b.dataset.v; else delete S.choix[jour]; garder(); },
+  oterActivite: b => { delete S.activites[b.dataset.k]; garder(); },
   oter: b => { delete S.poids[b.dataset.d]; garder(); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && ACT[b.dataset.a](b) !== false) dessiner(); });
-document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id !== 'fp') return; const d = $('#pd').value, k = parseFloat($('#pk').value.replace(',', '.')); if (!DATE.test(d) || !(k > 40 && k < 150)) { $('#perr').textContent = 'Écris un poids en kilos, par exemple 75,2.'; return; } S.poids[d] = Math.round(k * 10) / 10; garder(); dessiner(); });
+// Le formulaire d'activité vit dans saisieA : chaque frappe y est recopiée
+const noterSaisie = e => { const k = { 'a-type': 'type', 'a-min': 'min', 'a-vite': 'vite', 'a-lent': 'lent' }[e.target.id]; if (!k || !saisieA) return; saisieA[k] = e.target.value.trim(); if (k === 'type') { $('#a-inter').hidden = e.target.value !== 'fractionne'; } };
+document.addEventListener('input', noterSaisie); document.addEventListener('change', noterSaisie);
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'fa') { const m = enregistrerActivite(); if (m) $('#aerr').textContent = m; else { document.activeElement?.blur(); dessiner(); } return; } if (e.target.id !== 'fp') return; const d = $('#pd').value, k = parseFloat($('#pk').value.replace(',', '.')); if (!DATE.test(d) || !(k > 40 && k < 150)) { $('#perr').textContent = 'Écris un poids en kilos, par exemple 75,2.'; return; } S.poids[d] = Math.round(k * 10) / 10; garder(); dessiner(); });
 addEventListener('hashchange', () => { if (location.hash !== '#programme') semaineVue = null; dessiner(true); });
 dessiner(true); requestAnimationFrame(boucle);

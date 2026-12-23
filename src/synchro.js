@@ -2,7 +2,7 @@
    Chaque information du suivi est une entrée [valeur, date de modification]. La plus récente gagne,
    donc deux appareils modifiés hors connexion se complètent au lieu de s'écraser. */
 {
-  const CLE_S = 'prepa-jujitsu-synchro', NOMS = ['faits', 'genou', 'poids', 'menu', 'achats', 'sac'];
+  const CLE_S = 'prepa-jujitsu-synchro', NOMS = ['faits', 'genou', 'poids', 'menu', 'achats', 'sac', 'activites', 'choix'];
   let O = { v: {}, p: {} }, etat = 'inconnu', message = '', attente = 0, encours = false, encore = false, aRedessiner = false;
   const premier = (() => { try { const x = JSON.parse(localStorage.getItem(CLE_S)); if (x?.v && x?.p) { O = x; return false; } } catch {} return true; })();
   const ecrire = () => { try { localStorage.setItem(CLE_S, JSON.stringify(O)); } catch {} };
@@ -22,7 +22,7 @@
     const c = aplatir(S); let n = 0;
     const poser = (k, x) => { O.v[k] = [x, Math.max(date, (O.v[k]?.[1] || 0) + 1)]; O.p[k] = 1; n++; };
     for (const [k, x] of Object.entries(c)) if (O.v[k]?.[0] !== x) poser(k, x);
-    for (const [k, [x]] of Object.entries(O.v)) if (x !== null && !Object.hasOwn(c, k)) poser(k, null);
+    for (const [k, [x]] of Object.entries(O.v)) if (x !== null && !Object.hasOwn(c, k) && NOMS.includes(k.split('/')[0])) poser(k, null);
     if (n) ecrire();
     return n;
   }
@@ -30,7 +30,7 @@
     const r = await fetch('/api/suivi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
     return { code: r.status, ...(await r.json().catch(() => ({}))) };
   };
-  const saisie = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox';
+  const saisie = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox';
   const redessiner = () => { if (saisie()) aRedessiner = true; else { aRedessiner = false; dessiner(); } };
   const surSuivi = () => { if (location.hash === '#suivi') redessiner(); };
 
@@ -38,7 +38,7 @@
     if (encours) { encore = true; return; }
     encours = true;
     try {
-      const envoi = Object.fromEntries(Object.keys(O.p).map(k => [k, O.v[k]])), r = await appel({ action: 'synchro', entrees: envoi }), avant = etat;
+      const envoi = Object.fromEntries(Object.keys(O.p).map(k => [k, O.v[k]])), r = await appel({ action: 'synchro', v: 2, entrees: envoi }), avant = etat;
       if (r.code === 200) {
         for (const [k, e] of Object.entries(envoi)) if (O.v[k][1] === e[1]) delete O.p[k];
         let change = false;

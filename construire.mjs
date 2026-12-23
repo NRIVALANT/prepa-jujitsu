@@ -16,7 +16,7 @@ const IMG = {
 };
 const police = poser('hanken-grotesk.woff2', readFileSync('polices/hanken-grotesk.woff2'));
 const style = poser('style.css', `@font-face{font-family:'Hanken Grotesk';font-weight:300 800;font-display:swap;src:url(${police}) format('woff2')}\n` + lire('src/style.css'));
-const script = poser('appli.js', `{\nconst IMG = ${JSON.stringify(IMG)};\n${['data', 'fig', 'app', 'synchro'].map(f => lire(`src/${f}.js`)).join('\n')}\n}\n`);
+const script = poser('appli.js', `{\nconst IMG = ${JSON.stringify(IMG)};\n${['data', 'fig', 'adapte', 'app', 'synchro'].map(f => lire(`src/${f}.js`)).join('\n')}\n}\n`);
 
 cpSync('icones', 'public/icones', { recursive: true });
 fichiers.push('/manifest.webmanifest', '/icones/icone-192.png');

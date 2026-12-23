@@ -23,6 +23,7 @@ html=f'''<!DOCTYPE html>
 const IMG = {json.dumps(IMG)};
 {r('data.js')}
 {r('fig.js')}
+{r('adapte.js')}
 {r('app.js')}
 }}
 </script></body></html>'''
