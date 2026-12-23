@@ -10,7 +10,7 @@ const poser = (nom, contenu) => { const i = nom.lastIndexOf('.'), u = `/f/${nom.
 const image = Object.fromEntries(readdirSync('img').filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), poser(f, readFileSync('img/' + f))]));
 const meta = JSON.parse(lire('img/meta.json'));
 const IMG = {
-  pl: Object.fromEntries(Object.entries(meta).map(([k, m]) => [k, { u: image['pl-' + k], c: m.c, l: m.l }])),
+  pl: Object.fromEntries(Object.entries(meta).map(([k, m]) => [k, { u: image['pl-' + k], c: m.c, l: m.l, n: m.n, t: m.t }])),
   fx: Object.fromEntries(Object.keys(meta).map(k => [k, [image[`fx-${k}-0`], image[`fx-${k}-1`]]])),
   ph: Object.fromEntries(Object.keys(image).filter(k => k.startsWith('ph-')).map(k => [k.slice(3), image[k]])),
 };

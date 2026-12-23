@@ -1,6 +1,6 @@
-import sys,os,time
+import sys,os,time,json
 from scene import *
-from poses import *
+from mouv import *
 def props(S,X,O,R,pr,i,n,p):
     main=lambda s:O['wrist.'+s]+R['wrist.'+s]@REST['hand'+s]@A(.075,.02,0)
     t=S.tmp
@@ -47,23 +47,20 @@ def fixe(S,pr):
             S.box((x-.20,i*.19,.63),(.025,.03,.42))
         pts=[(x-.22,-.2,0),(x-.22,.2,.88)]
     if 'ancre' in pr:S.box((1.15,0,1.1),(.05,.10,2.2),'bois');pts=[(1.17,-.05,0),(1.17,0,1.5)]
+    if 'corde' in pr:pts=[(0,0,2.06)]
     if 'mur' in pr:S.box((.13,.64,1.1),(.10,.05,2.2),'bois');pts=[]
     if 'poteau' in pr:S.box((.54,-.08,1.1),(.05,.10,2.2),'bois');pts=[]
     if 'coussin' in pr:S.box((.02,-.11,.02),(.34,.26,.04),'mur',.018)
     return pts
 if __name__=='__main__':
-    key=sys.argv[1];which=sys.argv[2] if len(sys.argv)>2 else 'all';sc=float(sys.argv[3]) if len(sys.argv)>3 else 1
-    ps=images(key);pr=SEQ[key][1];S=Studio(int(800*sc),int(600*sc),int(os.environ.get('SPP',14)))
+    import shutil
+    from drap import prepare_drap,avance
+    VITE=bool(os.environ.get('VITE'));key=sys.argv[1];lar=int(sys.argv[2]) if len(sys.argv)>2 else (720 if len(images(key)[0])<=30 else 640);pas=int(sys.argv[3]) if len(sys.argv)>3 else 1
+    ps,ms=images(key);qp=os.environ.get('POSE');ps=[ps[int(qp)]]*3 if qp else ps;ms=ms[:3] if qp else ms;pr=SEQ[key][1];S=Studio(lar,lar*3//4,int(os.environ.get('SPP',12)),drap=not VITE)
     extra=fixe(S,pr);sol=[solve(p) for p in ps]
-    pts=np.concatenate([x[0][:13000:9] for x in sol]+([np.array(extra,float)] if extra else []));S.fit(pts)
-    os.makedirs(f'/home/user/r3d/out/{key}',exist_ok=True)
-    # plaque vide : sert à neutraliser le dégradé du fond
-    if which=='all' or 1:
-        hid=[o for o in S.sc.objects if o.type=='MESH' and o.name!='cyclo']
-        for o in hid:o.hide_render=True
-        S.render(f'/home/user/r3d/out/{key}/fond.png')
-        for o in hid:o.hide_render=False
-    ii=range(len(ps)) if which=='all' else [len(ps)*int(j)//100 if int(j)<100 else len(ps)-1 for j in which.split(',')]
-    for i in ii:
-        X,O,R=sol[i];S.clear();S.pose(X);props(S,X,O,R,pr,i,len(ps)-1,ps[i]);S.masque(f'/home/user/r3d/out/{key}/m{i:03d}.png');S.render(f'/home/user/r3d/out/{key}/{i:03d}.png')
-        if which!='all' :print(key,i,'zmin',X[:13000,2].min().round(3))
+    pts=np.concatenate([deforme(CORPS['P'][::9],CORPS['W'][::9],x[0]) for x in sol]+([np.array(extra,float)] if extra else []));S.fit(pts)
+    out=os.environ.get('SORTIE','/home/user/r3d2/out')+'/'+key;os.makedirs(out,exist_ok=True)
+    f=None if VITE else prepare_drap(S,[x[0] for x in sol],'/tmp/dr_'+key,1000/np.median(ms),sous_pas=3 if key in RAP else 2,tenue={'papillon':(1.,.75),'hanches':(.3,.1),'kickLent':(.3,.1),'fenteBasse':(.25,.15)}.get(key,(.5,.14) if key in RAP else (.15,.10)));VITE or S.sc.frame_set(1)
+    for i in range(0,min(len(ps),int(os.environ.get('MAXI',999))),pas):
+        T,O,R=sol[i];S.pose(T) if VITE else avance(S,f(i));S.clear();props(S,None,O,R,pr,i,len(ps),ps[i]);t0=time.time();S.render(f'{out}/{i:03d}.png')
+    json.dump(dict(n=len(ps),ms=[round(x) for x in ms]),open(out+'/temps.json','w'));shutil.rmtree('/tmp/dr_'+key,ignore_errors=True)

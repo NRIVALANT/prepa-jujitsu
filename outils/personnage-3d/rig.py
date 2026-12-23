@@ -47,6 +47,7 @@ def P(b=None,**k):
     for a,v in k.items():d[a]=np.array(v,float) if isinstance(v,(tuple,list)) else (v if isinstance(v,np.ndarray) else float(v))
     return d
 def lerp(p,q,u):return {k:p[k]*(1-u)+q[k]*u for k in p}
+DBG={}
 def solve(p):
     """yaw, pitch (penché en avant), bend (flexion du dos), en degrés ; mains et pieds en position monde.
     rel=1 : mains données dans le repère du buste, depuis l'épaule."""
@@ -68,15 +69,20 @@ def solve(p):
         # clavicule : suit un peu le bras
         setb('clavicle.'+s,RT);s0=O['clavicle.'+s]+RT@(B['upperarm01.'+s]['h']-B['clavicle.'+s]['h'])
         tgt=h if p['rel']<.5 else s0+RT@h
-        loc=RT.T@nrm(tgt-s0)
-        up=np.clip((loc[2]+.25)/1.25,0,1)*24*r;fw=np.clip(loc[0],-.6,1)*13*r
+        _,_,l1_,l2_=REST['arm'+s];e_,_,_=ik(s0,tgt,l1_,l2_,(Rw if p['rel']<.5 else RT)@p['e'+s]);loc=RT.T@nrm(e_-s0)
+        up=np.clip((loc[2]+.45)/1.45,-.2,1)*28*r;fw=np.clip(loc[0],-.6,1)*21*r
         Rc=RT@rot(A(1,0,0),up*sg)@rot(Z,-fw*sg*-1*-1)
         R.pop('clavicle.'+s);setb('clavicle.'+s,Rc);setb('shoulder01.'+s,Rc)
         a=O['shoulder01.'+s]+Rc@(B['upperarm01.'+s]['h']-B['shoulder01.'+s]['h'])
         f1,f2,l1,l2=REST['arm'+s];pole=(Rw if p['rel']<.5 else RT)@p['e'+s]
         e,c,hg=ik(a,tgt,l1,l2,pole)
         Ru=frame(e-a,hg)@f1.T;Rf=frame(c-e,hg)@f2.T
-        for k in ('upperarm01.','upperarm02.'):setb(k+s,Ru)
+        # torsion du bras répartie le long du bras, l'épaule garde sa forme
+        ad=nrm(e-a);D_=Ru@Rc.T;v_=A(D_[2,1]-D_[1,2],D_[0,2]-D_[2,0],D_[1,0]-D_[0,1])
+        r0=Rc@nrm(B['lowerarm01.'+s]['h']-B['upperarm01.'+s]['h']);cx=np.cross(r0,ad);sw=rot(cx,np.arctan2(np.linalg.norm(cx),r0@ad))@Rc if np.linalg.norm(cx)>1e-6 else Rc
+        Q_=Ru@sw.T;tb=np.arctan2(ad@A(Q_[2,1]-Q_[1,2],Q_[0,2]-Q_[2,0],Q_[1,0]-Q_[0,1])/2,(np.trace(Q_)-1)/2)
+        setb('upperarm01.'+s,rot(ad,tb*.35)@sw);setb('upperarm02.'+s,rot(ad,tb*.85)@sw)
+        DBG[s]=tb/r
         fd=nrm(c-e);Rh=Rf
         if np.linalg.norm(p['hd'+s])>.01 or np.linalg.norm(p['pn'+s])>.01:
             M=Rw if p['rel']<.5 else RT
@@ -105,15 +111,44 @@ def solve(p):
         par=B[k]['p'];rr=R[par]
         if k.startswith('finger') :
             s=k[-1];n=int(k[6]);seg=int(k[8]);Rh=R['wrist.'+s];fr=REST['hand'+s]
-            axis=np.cross(fr[:,0],fr[:,1])
-            c=p['curl']*1.12*(1.45 if seg>1 else 1.25)
-            if n==1:rr=R[par]@rot(axis,c*.75)@(rot(fr[:,0],TH*S1[s]*p['curl']) if seg==1 else np.eye(3))
-            else:rr=R[par]@rot(axis,c)
+            c=p['curl'];d0=nrm(B[k]['t']-B[k]['h']);q=fr.T@d0;lt=S1[s]*(1 if (fr.T@(B['finger1-1.'+s]['t']-B['wrist.'+s]['h']))[2]*S1[s]>0 else -1)
+            if n==1:tg=[A(.62,.72,.30*lt),A(.62,.42,-.66*lt),A(.10,.10,-.99*lt)][seg-1];tg=nrm(q*(1-c)+nrm(tg)*c)
+            else:
+                th0=np.arctan2(q[1],q[0]);th=th0*(1-c)+np.radians([80,178,238][seg-1]+(n-2)*3)*c;la=q[2]*(.62-.5*c);tg=A(np.cos(th)*np.sqrt(1-la*la),np.sin(th)*np.sqrt(1-la*la),la)
+            # rotation autour de l'axe de flexion propre au doigt
+            q0=nrm(A(q[0],q[1],0));t0_=nrm(A(tg[0],tg[1],0)) if n>1 else tg
+            if n>1:
+                fl=th-th0;Rl=rot(np.cross(A(np.cos(th),np.sin(th),0),Z),0) if 0 else np.eye(3)
+                b1=A(np.cos(th0),np.sin(th0),0);b2=A(-np.sin(th0),np.cos(th0),0);Rf_=rot(Z,fl);v=Rf_@q;cx=np.cross(v,tg);Rl=rot(cx,np.arctan2(np.linalg.norm(cx),v@tg)) if np.linalg.norm(cx)>1e-6 else np.eye(3);Q_=Rl@Rf_
+            else:
+                cx=np.cross(q,tg);Q_=rot(cx,np.arctan2(np.linalg.norm(cx),q@tg)) if np.linalg.norm(cx)>1e-6 else np.eye(3)
+            rr=Rh@fr@Q_@fr.T
         setb(k,rr)
     M=np.array([R[k] for k in names]);T=np.array([O[k] for k in names])
     off=T-np.einsum('bij,bj->bi',M,H)
-    X=np.zeros_like(V)
-    for i in range(len(names)):
-        w=WM[:,i];m=w>0
-        if m.any():X[m]+=w[m,None]*(V[m]@M[i].T+off[i])
-    return X,O,R
+    return (M,off),O,R
+def quats(M):
+    q=np.empty((len(M),4));t=np.trace(M,axis1=1,axis2=2)
+    for i,m in enumerate(M):
+        k=np.argmax([t[i],m[0,0],m[1,1],m[2,2]])
+        if k==0:v=[1+t[i],m[2,1]-m[1,2],m[0,2]-m[2,0],m[1,0]-m[0,1]]
+        elif k==1:v=[m[2,1]-m[1,2],1+m[0,0]-m[1,1]-m[2,2],m[0,1]+m[1,0],m[0,2]+m[2,0]]
+        elif k==2:v=[m[0,2]-m[2,0],m[0,1]+m[1,0],1+m[1,1]-m[0,0]-m[2,2],m[1,2]+m[2,1]]
+        else:v=[m[1,0]-m[0,1],m[0,2]+m[2,0],m[1,2]+m[2,1],1+m[2,2]-m[0,0]-m[1,1]]
+        q[i]=np.array(v)/np.linalg.norm(v)
+    return q
+def qmul(a,b):
+    w,x,y,z=a.T;W_,X_,Y_,Z_=b.T
+    return np.stack([w*W_-x*X_-y*Y_-z*Z_,w*X_+x*W_+y*Z_-z*Y_,w*Y_-x*Z_+y*W_+z*X_,w*Z_+x*Y_-y*X_+z*W_],1)
+PAR=np.array([idx.get(B[k]['p'],-1) for k in names])
+def deforme(P_,W_,T,mix=.4):
+    """Déformation de la peau : mélange de quaternions duaux (volume gardé) et linéaire."""
+    M,off=T;q=quats(M)
+    for i,p in enumerate(PAR):
+        if p>=0 and q[i]@q[p]<0:q[i]=-q[i]
+    d=.5*qmul(np.concatenate([np.zeros((len(off),1)),off],1),q)
+    bq=W_@q;bd=W_@d;n=np.linalg.norm(bq,axis=1,keepdims=True);bq/=n;bd/=n
+    w=bq[:,:1];v=bq[:,1:];dw=bd[:,:1];dv=bd[:,1:]
+    X=P_+2*np.cross(v,np.cross(v,P_)+w*P_)+2*(w*dv-dw*v+np.cross(v,dv))
+    L=np.einsum('nij,nj->ni',np.tensordot(W_,M,1),P_)+W_@off
+    return X*mix+L*(1-mix)

@@ -6,6 +6,6 @@ Appli personnelle de préparation aux championnats de France de jujitsu fighting
 - `img/`, `polices/`, `icones/` : images des mouvements, photos (crédits dans `img/credits.txt`), police, icônes.
 - `api/suivi.js` : accès par mot de passe et fusion du suivi. `api/_stockage.js` : seul fichier lié au stockage (Vercel Blob privé).
 - `construire.mjs` : assemble le site dans `public/`. Lancer avec `npm run build`. Vercel le fait à chaque envoi sur `main`.
-- `outils/` : scripts qui fabriquent les images des mouvements (Blender) et la version en un seul fichier. Les chemins y sont ceux de la machine d'origine.
+- `outils/` : scripts qui fabriquent les images des mouvements (Blender) et la version en un seul fichier. Les chemins y sont ceux de la machine d'origine. Le personnage part du corps et des textures MakeHuman (CC0, repris du dépôt `NastyFFM/HumanGenWeb`) : `mouv.py` décrit les gestes, `drap.py` simule le short, `rendu.py <geste>` calcule les images, puis `images.py` fait les planches.
 
 Mot de passe oublié : supprimer `acces.json` dans le stockage du projet sur Vercel, puis en choisir un nouveau dans l'onglet Suivi. Le suivi est conservé.

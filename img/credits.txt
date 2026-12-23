@@ -1,2 +1,2 @@
 Photos des plats : Unsplash (licence Unsplash, usage libre, sans attribution obligatoire).
-Personnage : maillage MakeHuman (CC0), rendu avec Blender.
+Personnage : corps, peau, cheveux et short MakeHuman (CC0), tissu et rendu avec Blender. Ce n'est le portrait de personne.

@@ -8,7 +8,7 @@ icon="data:image/svg+xml,"+"%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0
 import json,glob,os
 u=lambda p:'data:image/webp;base64,'+base64.b64encode(open(p,'rb').read()).decode()
 M=json.load(open('img/meta.json'))
-IMG=dict(pl={k:dict(u=u(f'img/pl-{k}.webp'),c=m['c'],l=m['l']) for k,m in M.items()},fx={k:[u(f'img/fx-{k}-{i}.webp') for i in (0,1)] for k in M},ph={os.path.basename(f)[3:-5]:u(f) for f in sorted(glob.glob('img/ph-*'))})
+IMG=dict(pl={k:dict(u=u(f'img/pl-{k}.webp'),c=m['c'],l=m['l'],n=m['n'],**({'t':m['t']} if 't' in m else {})) for k,m in M.items()},fx={k:[u(f'img/fx-{k}-{i}.webp') for i in (0,1)] for k in M},ph={os.path.basename(f)[3:-5]:u(f) for f in sorted(glob.glob('img/ph-*'))})
 html=f'''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Prépa jujitsu</title>
 <meta name="claude:search" content="Appli de préparation au jujitsu fighting : séance du jour, exercices avec personnage 3D animé, menus de la semaine, recettes en photos, liste de courses et suivi du poids. On y coche ses séries, on lance un minuteur et on change ses repas. Style sobre en bleu indigo nuancé, grandes photos de plats.">

@@ -1,5 +1,5 @@
 import json, numpy as np
-D='/home/user/r3d/'
+D='/home/user/r3d2/'
 def load():
     V=[];F=[];G=[];g=None
     for l in open(D+'base.obj'):
@@ -12,13 +12,19 @@ def load():
             if l[0]!='#' and l.strip():
                 a=l.split();V[int(a[0])]+=w*np.array([float(x) for x in a[1:4]])
     tgt('caucasian-male-young.target',1.0)
-    tgt('universal-male-young-maxmuscle-averageweight.target',.45)
+    tgt('universal-male-young-maxmuscle-averageweight.target',.62)
     tgt('male-young-averagemuscle-averageweight-idealproportions.target',.7)
     R=json.load(open(D+'default.mhskel'));W=json.load(open(D+'default_weights.mhw'))['weights']
     # repère : x avant, y gauche, z haut, en mètres
     V=np.stack([V[:,2],V[:,0],V[:,1]],1)/10
     J={k:V[v].mean(0) for k,v in R['joints'].items()}
     bones={k:dict(p=b['parent'],h=J[b['head']],t=J[b['tail']]) for k,b in R['bones'].items()}
+    # épaule un peu moins volumineuse (elle gonflait bras fléchis)
+    for s_,g in (('L',1),('R',-1)):
+        a=bones['upperarm01.'+s_]['h'];d=bones['lowerarm01.'+s_]['h']-a;L=np.linalg.norm(d);d=d/L
+        t=(V-a)@d/L;q=V-a-np.outer((V-a)@d,d);r=np.linalg.norm(q,axis=1)
+        k=.17*np.exp(-((t-.12)/.28)**2)*np.clip((V[:,1]*g-.20)/.05,0,1)*(r<.14)*(np.abs(V[:,1])<.42)
+        V-=q*k[:,None]
     return V,F,np.array(G),bones,W
 if __name__=='__main__':
     V,F,G,b,W=load()
