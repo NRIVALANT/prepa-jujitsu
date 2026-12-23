@@ -1,0 +1,15 @@
+{
+  "name": "prepa-jujitsu",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node construire.mjs"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1"
+  }
+}

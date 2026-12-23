@@ -1,0 +1,69 @@
+import sys,os,time
+from scene import *
+from poses import *
+def props(S,X,O,R,pr,i,n,p):
+    main=lambda s:O['wrist.'+s]+R['wrist.'+s]@REST['hand'+s]@A(.075,.02,0)
+    t=S.tmp
+    if 'pied' in pr:
+        for s in 'LR':
+            m=main(s);f=O['foot.'+s];g=R['wrist.'+s]
+            k_=O['lowerleg01.'+s];q=A(f[0]+.10,f[1]+S1[s]*.065,.012);u=np.clip((k_[2]-q[2])/(m[2]-q[2]),.2,.8);mi=q+(m-q)*u;mi[1]=k_[1]+S1[s]*.095
+            t.append(S.tube([(f[0]+.10,f[1]-S1[s]*.05,.008),q],.006));t.append(S.tube([q,mi,m],.006));t.append(S.tube([m,m+A(-.01,0,.03)],.006))
+    if 'bande' in pr:
+        l=O['lowerleg01.L'];r_=O['lowerleg01.R'];hl=O['upperleg01.L'];hr=O['upperleg01.R'];c=(l*.78+hl*.22+r_*.78+hr*.22)/2;d=nrm(l-hl);u=nrm(np.cross(Y,d));w=np.linalg.norm(l-r_)/2+.075
+        q=[]
+        for z in np.linspace(0,2*np.pi,33):
+            co,si=np.cos(z),np.sin(z);q.append(c+Y*w*np.sign(co)*abs(co)**.45+u*.088*np.sign(si)*abs(si)**.6)
+        for o in (-.014,0,.014):t.append(S.tube([v+d*o for v in q],.009))
+    if 'boucle' in pr:
+        g=lambda s,*v:O['foot.'+s]+R['foot.'+s]@A(*v)
+        t.append(S.tube([g('L',.10,-.045,-.05),g('L',.10,-.05,-.035),g('R',.10,.055,-.03),g('R',.10,.045,.012),g('R',.10,0,.032),g('R',.10,-.045,.012),g('R',.10,-.055,-.03),g('L',.10,.05,-.04),g('L',.10,.045,-.055)],.0065))
+    if 'bande2' in pr:
+        q_={s:O['lowerleg01.'+s]*.78+O['upperleg01.'+s]*.22 for s in 'LR'};c=(q_['L']+q_['R'])/2;e=nrm(q_['R']-q_['L']);w=np.linalg.norm(q_['R']-q_['L'])/2+.07
+        d=O['lowerleg01.L']+O['lowerleg01.R']-O['upperleg01.L']-O['upperleg01.R'];d=nrm(d-e*(d@e));u=nrm(np.cross(e,d));ra=.082;w-=.07
+        q=[c+e*w+(e*np.cos(z)+u*np.sin(z))*ra for z in np.linspace(-np.pi/2,np.pi/2,17)]+[c-e*w+(-e*np.cos(z)-u*np.sin(z))*ra for z in np.linspace(-np.pi/2,np.pi/2,17)];q.append(q[0])
+        for o in (-.014,0,.014):t.append(S.tube([v+d*o for v in q],.009))
+    if 'ancre' in pr:
+        k=A(1.12,0,1.28)
+        for s in 'LR':
+            m=main(s)
+            if p['yaw']>60:
+                sp=O['upperarm01.'+s]+A(.03,0,.085);t.append(S.tube([k,sp,sp+(m-sp)*.4+A(-.02,0,.03),m],.006,smooth=True))
+            else:t.append(S.tube([k,m],.006))
+    if 'mains' in pr:t.append(S.tube([main('L'),main('R')],.007))
+    if 'corde' in pr:
+        f=2*np.pi*(i/n)+np.pi;L,R_=main('L'),main('R');c=(L+R_)/2;q=[]
+        for z in np.linspace(-1,1,41):
+            rr=(1-abs(z)**3.2)*(c[2]-.012 if np.cos(f)>.3 else 1.02);q.append(c+Y*(-z*(abs(L[1]-c[1])+.16*(1-z*z)))+rr*A(np.sin(f),0,-np.cos(f)))
+        for v in q:v[2]=max(v[2],.01)
+        t.append(S.tube(q,.0055,'noir'))
+def fixe(S,pr):
+    pts=[]
+    if 'chaise' in pr:
+        x=-.44
+        S.box((x,0,.435),(.42,.42,.03));S.box((x-.20,0,.80),(.02,.40,.16))
+        for i in (-1,1):
+            for j in (-1,1):S.box((x+i*.19,j*.19,.21),(.03,.03,.42))
+            S.box((x-.20,i*.19,.63),(.025,.03,.42))
+        pts=[(x-.22,-.2,0),(x-.22,.2,.88)]
+    if 'ancre' in pr:S.box((1.15,0,1.1),(.05,.10,2.2),'bois');pts=[(1.17,-.05,0),(1.17,0,1.5)]
+    if 'mur' in pr:S.box((.13,.64,1.1),(.10,.05,2.2),'bois');pts=[]
+    if 'poteau' in pr:S.box((.54,-.08,1.1),(.05,.10,2.2),'bois');pts=[]
+    if 'coussin' in pr:S.box((.02,-.11,.02),(.34,.26,.04),'mur',.018)
+    return pts
+if __name__=='__main__':
+    key=sys.argv[1];which=sys.argv[2] if len(sys.argv)>2 else 'all';sc=float(sys.argv[3]) if len(sys.argv)>3 else 1
+    ps=images(key);pr=SEQ[key][1];S=Studio(int(800*sc),int(600*sc),int(os.environ.get('SPP',14)))
+    extra=fixe(S,pr);sol=[solve(p) for p in ps]
+    pts=np.concatenate([x[0][:13000:9] for x in sol]+([np.array(extra,float)] if extra else []));S.fit(pts)
+    os.makedirs(f'/home/user/r3d/out/{key}',exist_ok=True)
+    # plaque vide : sert à neutraliser le dégradé du fond
+    if which=='all' or 1:
+        hid=[o for o in S.sc.objects if o.type=='MESH' and o.name!='cyclo']
+        for o in hid:o.hide_render=True
+        S.render(f'/home/user/r3d/out/{key}/fond.png')
+        for o in hid:o.hide_render=False
+    ii=range(len(ps)) if which=='all' else [len(ps)*int(j)//100 if int(j)<100 else len(ps)-1 for j in which.split(',')]
+    for i in ii:
+        X,O,R=sol[i];S.clear();S.pose(X);props(S,X,O,R,pr,i,len(ps)-1,ps[i]);S.masque(f'/home/user/r3d/out/{key}/m{i:03d}.png');S.render(f'/home/user/r3d/out/{key}/{i:03d}.png')
+        if which!='all' :print(key,i,'zmin',X[:13000,2].min().round(3))
