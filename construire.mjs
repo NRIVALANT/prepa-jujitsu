@@ -29,7 +29,6 @@ const page = `<!DOCTYPE html>
 <meta name="apple-mobile-web-app-title" content="Prépa"><link rel="apple-touch-icon" href="/icones/apple.png"><link rel="icon" href="/icones/favicon.png">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="preload" href="${police}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${style}"></head><body>
 <nav aria-label="Sections"></nav><main></main>
-<div id="minuteur" hidden><span id="mr" role="timer"></span><span id="mt"></span><button data-a="stop">Arrêter</button></div>
 <script src="${script}" defer></script></body></html>
 `;
 writeFileSync('public/index.html', page);

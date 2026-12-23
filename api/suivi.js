@@ -54,7 +54,7 @@ export default async function handler(req, res) {
     if (!acces || !connecte(req, acces)) return res.status(401).json({ existe: Boolean(acces) });
     if (action !== 'synchro' || !entrees || typeof entrees !== 'object') return res.status(400).json({});
     const tout = await synchro(entrees);
-    return tout ? res.status(200).json({ entrees: v >= 2 ? tout : Object.fromEntries(Object.entries(tout).filter(([k]) => !RECENTE.test(k))) }) : res.status(503).json({});
+    return tout ? res.status(200).json({ entrees: v >= 3 ? tout : Object.fromEntries(Object.entries(tout).filter(([k]) => !RECENTE.test(k))) }) : res.status(503).json({});
   } catch (e) {
     console.error(e);
     return res.status(500).json({});

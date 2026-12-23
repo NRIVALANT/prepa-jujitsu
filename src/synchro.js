@@ -38,7 +38,7 @@
     if (encours) { encore = true; return; }
     encours = true;
     try {
-      const envoi = Object.fromEntries(Object.keys(O.p).map(k => [k, O.v[k]])), r = await appel({ action: 'synchro', v: 2, entrees: envoi }), avant = etat;
+      const envoi = Object.fromEntries(Object.keys(O.p).map(k => [k, O.v[k]])), r = await appel({ action: 'synchro', v: 3, entrees: envoi }), avant = etat;
       if (r.code === 200) {
         for (const [k, e] of Object.entries(envoi)) if (O.v[k][1] === e[1]) delete O.p[k];
         let change = false;
@@ -62,7 +62,7 @@
       : etat === 'ok' ? `<p>Ton suivi est le même sur tous tes appareils connectés.</p><button id="sortir" class="lien" data-a="sortir">Déconnecter cet appareil</button>`
       : etat === 'hors' ? '<p>Pas de connexion. Tout est gardé ici et partira au retour d’internet.</p>'
       : etat === 'panne' ? '<p>La synchronisation ne répond pas. Tout est gardé sur cet appareil.</p>' : '<p>Connexion en cours.</p>'}
-      <p id="ms" class="petit" role="alert">${message}</p><h2>Copier le suivi à la main</h2><p>Utile pour reprendre le suivi de l’ancienne version.</p>`;
+      <p id="ms" class="petit" role="alert">${message}</p>`;
     },
   };
   ACT.sortir = () => { appel({ action: 'sortir' }).catch(() => {}).then(() => { etat = 'entrer'; dessiner(); }); return false; };
@@ -81,5 +81,10 @@
   // Au premier lancement, l'ancien suivi local complète le suivi en ligne sans jamais le remplacer
   reperer(premier ? 1 : Date.now()); if (premier) ecrire();
   surSuivi(); synchroniser();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    const w = navigator.serviceWorker; let suivi = Boolean(w.controller);
+    w.register('/sw.js').then(e => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') e.update().catch(() => {}); })).catch(() => {});
+    // Nouvelle version prête : on recharge, sauf en pleine saisie ou en pleine séance guidée
+    w.addEventListener('controllerchange', () => { if (suivi && !saisie() && !saisieA && location.hash !== '#faire') location.reload(); suivi = true; });
+  }
 }

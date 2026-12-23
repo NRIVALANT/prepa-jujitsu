@@ -77,7 +77,7 @@ const EX = {
 
 // Programme : [jour (1 = lundi), exercice, prescriptions des semaines du bloc, précision]
 const BLOCS = [
-  { de: 1, nom: 'Force', repos: 90, conseil: 'Garde 2 répétitions en réserve à chaque série. Repos : 1 min 30.', l: [
+  { de: 1, nom: 'Force', repos: 90, conseil: 'Arrête chaque série quand tu pourrais encore faire 2 répétitions.', l: [
     [2, 'pompes', ['2 x 8', '3 x 8', '3 x 10']], [2, 'tirage', ['2 x 10', '3 x 10', '3 x 12']],
     [3, 'corde', ['3 min', '4 min', '5 min']], [4, 'uchikomi', ['4 x 10 s', '5 x 10 s', '6 x 10 s']],
     [6, 'squat-chaise', ['3 x 8', '4 x 8', '4 x 10']], [6, 'fente-arriere', ['2 x 8', '3 x 8', '3 x 10'], 'par jambe'],
@@ -86,7 +86,7 @@ const BLOCS = [
     [2, 'genou-elastique', ['2 x 12', '3 x 12', '3 x 10'], 'par jambe'], [2, 'jambe-cote', ['2 x 12', '2 x 15', '3 x 12'], 'par jambe'],
     [3, 'kick-lent', ['2 x 4', '2 x 5', '3 x 5'], 'par jambe, après la corde'], [3, 'fente-basse', ['2 x 30 s', '2 x 30 s', '2 x 30 s'], 'par côté, en fin de séance'], [3, 'papillon', ['2 x 30 s', '2 x 30 s', '2 x 40 s'], 'en fin de séance'],
     [6, 'genou-elastique', ['2 x 12', '2 x 12', '2 x 10'], 'par jambe']] },
-  { de: 4, nom: 'Explosivité', repos: 120, conseil: 'Chaque répétition part le plus vite possible. Repos : 2 min. Arrête la série dès que la vitesse baisse.', l: [
+  { de: 4, nom: 'Explosivité', repos: 120, conseil: 'Fais chaque répétition le plus vite possible, et arrête la série dès que tu ralentis.', l: [
     [2, 'pompes-explosives', ['2 x 5', '3 x 5', '3 x 5']], [2, 'tirage-rapide', ['2 x 8', '3 x 8', '3 x 8']],
     [3, 'corde', ['3 min', '5 min', '5 min']], [4, 'uchikomi', ['5 x 8 s', '6 x 8 s', '8 x 8 s']],
     [6, 'chaise-explosif', ['3 x 5', '4 x 5', '5 x 5']], [6, 'petits-sauts', ['', '3 x 3', '4 x 3'], 'si aucune douleur'],
@@ -95,7 +95,7 @@ const BLOCS = [
     [2, 'genou-elastique', ['2 x 10', '3 x 10', '3 x 8'], 'par jambe'], [2, 'jambe-cote', ['2 x 12', '3 x 12', '3 x 15'], 'par jambe'],
     [3, 'kick-lent', ['2 x 5', '3 x 5', '3 x 6'], 'par jambe, après la corde'], [3, 'fente-basse', ['2 x 30 s', '2 x 40 s', '2 x 45 s'], 'par côté, en fin de séance'], [3, 'papillon', ['2 x 30 s', '2 x 40 s', '2 x 45 s'], 'en fin de séance'],
     [6, 'genou-elastique', ['2 x 8', '2 x 8', '2 x 8'], 'par jambe']] },
-  { de: 7, nom: 'Vitesse et combat', repos: 120, conseil: 'Moins de renforcement, plus de gestes de compétition. Entre les séries d’uchikomi, 50 s de repos.', l: [
+  { de: 7, nom: 'Vitesse et combat', repos: 120, conseil: 'Peu de séries, mais à pleine vitesse. Arrête dès que tu ralentis.', l: [
     [2, 'pompes-explosives', ['3 x 4', '2 x 4']], [3, 'corde', ['5 fois', '4 fois'], '20 s vite puis 40 s lent'],
     [4, 'uchikomi', ['8 x 8 s', '6 x 6 s']], [6, 'uchikomi', ['8 x 8 s', '6 x 6 s'], 'à vitesse maximale'],
     [6, 'pieds-poings', ['3 rounds de 3 min', '2 rounds de 3 min'], '3 min de repos'], [6, 'chaise-explosif', ['3 x 4', '2 x 4']],

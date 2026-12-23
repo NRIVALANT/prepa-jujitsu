@@ -17,7 +17,6 @@ html=f'''<!DOCTYPE html>
 {fonts}
 {r('style.css')}</style></head><body>
 <nav aria-label="Sections"></nav><main></main>
-<div id="minuteur" hidden><span id="mr" role="timer"></span><span id="mt"></span><button data-a="stop">Arrêter</button></div>
 <script>
 {{
 const IMG = {json.dumps(IMG)};
