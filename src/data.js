@@ -142,6 +142,17 @@ const AL = {
   huile: ['Huile d’olive ou de colza', 900, 0, 'Épicerie', 0, ''], miel: ['Miel', 325, 0.4, 'Épicerie', 0, ''], sojasauce: ['Sauce soja', 60, 8, 'Épicerie', 0, 'soja'],
 };
 
+// Prix en euros par kilo ou par litre, à revoir de temps en temps. Relevés en décembre 2026 sur e.leclerc (marques du magasin), complétés par
+// des relevés publics chez E.Leclerc (kostoapp.fr, plassiette.com). ESTIMES : pas de prix Leclerc trouvé, ordre de grandeur en grande surface.
+// Le drive de Paridis n'affiche pas ses prix sans connexion : ce ne sont donc pas les prix exacts de ce magasin.
+const PRIX = {
+  oeuf: 3.85, comte: 14.03, poulet: 12.97, dinde: 14.54, porc: 12, boeuf: 15, saumon: 20.58, cabillaud: 19.98, thon: 13.07, riz: 2.58, pates: 1.1,
+  quinoa: 4.78, pdt: .9, patate: 3.3, pain: 2.27, avoine: 1.58, farine: .54, corail: 3.5, rouges: 2.78, tomate: 1.18, coco: 3.3, poivron: 3.8, courgette: 2.66,
+  brocoli: 2.2, haricots: 1.85, epinards: 1.29, carotte: 1.49, champi: 2.65, salade: 5, crudites: 3.2, avocat: 6.5, oignon: 2, banane: 1.65, orange: 1.33,
+  rougesf: 6.5, soja: .96, laitsl: 1.25, yaourt: 2.67, cacahuete: 7.66, huile: 8, miel: 4.99, sojasauce: 4.75,
+};
+const ESTIMES = ['porc', 'boeuf', 'salade', 'crudites', 'avocat', 'rougesf', 'huile'];
+
 // Recettes : quantités en grammes pour 1 portion.
 const RE = {
   oeufs: { n: 'Œufs, pain et orange', c: 'matin', m: 10, i: { oeuf: 150, pain: 100, orange: 150, comte: 20 },
