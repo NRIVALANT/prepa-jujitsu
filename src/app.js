@@ -138,7 +138,7 @@ function valider() {
   const L = etapes(jour), c = L[guide]; if (!c) return;
   const f = c.f + 1; (S.faits[jour] ??= {})[c.k] = Math.min(c.n, f); chrono = null; garder();
   if (f < c.n) { if (c.x.repos) lancerChrono('repos', c.x.repos); return; }
-  const i = L.findIndex((x, i) => i > guide && x.f < x.n); guide = i < 0 ? null : i; t0 = performance.now(); // null : reprend un exercice sauté, ou termine
+  const i = L.findIndex((x, i) => i > guide && x.f < x.n); guide = i < 0 ? null : i; // null : reprend un exercice sauté, ou termine
 }
 function lancerChrono(type, s, demi = 0) {
   try { son ??= new AudioContext(); son.resume(); } catch {}
@@ -216,7 +216,6 @@ function courbe(p) {
 const NAV = [['jour', 'Séances'], ['repas', 'Repas'], ['suivi', 'Suivi']];
 const VUES = { jour: vueJour, faire: vueFaire, repas: vueRepas, suivi: vueSuivi };
 let origine = 'jour', place = 0, courante = ''; // page et hauteur à retrouver en quittant une fiche
-let anime = !matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
 function dessiner(haut) {
   const h = location.hash.slice(1) || 'jour', id = h.slice(3), ex = h.startsWith('ex-') && Object.hasOwn(EX, id), re = h.startsWith('re-') && Object.hasOwn(RE, id);
   const v = ex ? 'jour' : re ? 'repas' : Object.hasOwn(VUES, h) ? h : 'jour', onglet1 = v === 'faire' ? 'jour' : v, foc = document.activeElement?.id;
@@ -225,9 +224,9 @@ function dessiner(haut) {
   $('main').innerHTML = ex ? vueEx(id) : re ? vueRe(id) : VUES[v]();
   $('nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}" ${k === onglet1 ? 'aria-current="page"' : ''}>${n}</a>`).join('');
   document.title = (ex ? EX[id].n : re ? RE[id].n : NAV.find(x => x[0] === onglet1)[1]) + ' - Prépa jujitsu';
-  if (haut) { const fiche = /^(ex|re)-/; scrollTo(0, fiche.test(courante) && h === origine ? place : 0); if (!fiche.test(h)) origine = h; courante = h; t0 = performance.now(); } else if (foc) document.getElementById(foc)?.focus({ preventScroll: true });
+  if (haut) { const fiche = /^(ex|re)-/; scrollTo(0, fiche.test(courante) && h === origine ? place : 0); if (!fiche.test(h)) origine = h; courante = h; } else if (foc) document.getElementById(foc)?.focus({ preventScroll: true });
+  animer();
 }
-function boucle(t) { if (anime && !document.hidden) for (const e of document.querySelectorAll('[data-anim]')) placer(e, instant(e.dataset.anim, Math.max(0, t - t0))); requestAnimationFrame(boucle); }
 let son = null;
 function bip() { try { [0, .22, .44].forEach(x => { const o = son.createOscillator(), g = son.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g).connect(son.destination); o.start(son.currentTime + x); o.stop(son.currentTime + x + .13); }); } catch {} try { navigator.vibrate?.([200, 100, 200]); } catch {} }
 async function copier(t, b, zone) { try { await navigator.clipboard.writeText(t); b.textContent = 'Copié'; } catch { const z = $(zone); z.classList.remove('cache'); z.value = t; z.focus(); z.select(); b.textContent = 'Sélectionné : fais Copier'; } }
@@ -235,7 +234,7 @@ const ACT = {
   jour: b => { jour = plus(jour, +b.dataset.n); saisieA = null; }, auj: () => { jour = auj(); saisieA = null; },
   aller: b => { jour = b.dataset.d; saisieA = null; },
   cocher: b => { const { k, n } = b.dataset, f = S.faits[jour] ??= {}; if (f[k] >= +n) delete f[k]; else f[k] = +n; if (!Object.keys(f).length) delete S.faits[jour]; garder(); },
-  valider: () => { try { son ??= new AudioContext(); son.resume(); } catch {} valider(); }, passer: () => { chrono = null; }, etape: b => { guide += +b.dataset.n; chrono = null; t0 = performance.now(); }, finir: () => { guide = null; },
+  valider: () => { try { son ??= new AudioContext(); son.resume(); } catch {} valider(); }, passer: () => { chrono = null; }, etape: b => { guide += +b.dataset.n; chrono = null; }, finir: () => { guide = null; },
   lancer: () => { const { x } = etapes(jour)[guide], s = duree(x.dose), c = deuxCotes(x); lancerChrono('effort', c ? 2 * s : s, c ? s : 0); },
   onglet: b => { onglet = b.dataset.o; },
   portion: b => { const k = b.dataset.k; portions[k] = Math.max(1, Math.min(12, (portions[k] || RE[k]?.base || 1) + +b.dataset.n)); },
@@ -262,4 +261,4 @@ document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id =
 addEventListener('scroll', () => { if (courante === origine && (location.hash.slice(1) || 'jour') === courante) place = scrollY; }, { passive: true });
 addEventListener('hashchange', () => dessiner(true));
 history.scrollRestoration = 'manual';
-dessiner(true); requestAnimationFrame(boucle);
+dessiner(true);

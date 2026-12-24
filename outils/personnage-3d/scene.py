@@ -188,6 +188,8 @@ class Studio:
     def pose(s,T):
         for o,p in s.ob.values():
             X=deforme(p['P'],p['W'],T);o.data.vertices.foreach_set('co',X.ravel().astype('f'));o.data.update()
+    def tissu(s,X):
+        o=s.ob['bas'][0];o.data.vertices.foreach_set('co',X.ravel().astype('f'));o.data.update()
     def render(s,path):
         s.sc.render.filepath=path;bpy.ops.render.render(write_still=True)
     def fit(s,pts,w=1.75,az=20,el=9):

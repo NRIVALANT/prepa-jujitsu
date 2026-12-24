@@ -3,3 +3,4 @@ public/
 .vercel/
 .env*
 .donnees/
+__pycache__/

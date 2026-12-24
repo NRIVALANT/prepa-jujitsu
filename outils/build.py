@@ -7,8 +7,9 @@ fonts=face('Hanken Grotesk','300 800','@fontsource-variable/hanken-grotesk/files
 icon="data:image/svg+xml,"+"%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f2a3c'/%3E%3Cpath d='M3 14h26v6H3z' fill='%23ffffff'/%3E%3C/svg%3E"
 import json,glob,os
 u=lambda p:'data:image/webp;base64,'+base64.b64encode(open(p,'rb').read()).decode()
-M=json.load(open('img/meta.json'))
-IMG=dict(pl={k:dict(u=u(f'img/pl-{k}.webp'),c=m['c'],l=m['l'],n=m['n'],**({'t':m['t']} if 't' in m else {})) for k,m in M.items()},fx={k:[u(f'img/fx-{k}-{i}.webp') for i in (0,1)] for k in M},ph={os.path.basename(f)[3:-5]:u(f) for f in sorted(glob.glob('img/ph-*'))})
+V='/home/user/web/videos/';M=sorted({os.path.basename(f).split('-')[0] for f in glob.glob(V+'*.mp4')})
+vid=lambda p:'data:video/mp4;base64,'+base64.b64encode(open(p,'rb').read()).decode()
+IMG=dict(v={k:[vid(f'{V}{k}-{c}.mp4') for c in ('clair','sombre')] for k in M},fx={k:[u(f'img/fx-{k}-{i}.webp') for i in (0,1)] for k in M},ph={os.path.basename(f)[3:-5]:u(f) for f in sorted(glob.glob('img/ph-*'))})
 html=f'''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Prépa jujitsu</title>
 <meta name="claude:search" content="Appli de préparation au jujitsu fighting : séance du jour, exercices avec personnage 3D animé, menus de la semaine, recettes en photos, liste de courses et suivi du poids. On y coche ses séries, on lance un minuteur et on change ses repas. Style sobre en bleu indigo nuancé, grandes photos de plats.">

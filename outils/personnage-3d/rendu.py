@@ -53,14 +53,17 @@ def fixe(S,pr):
     if 'coussin' in pr:S.box((.02,-.11,.02),(.34,.26,.04),'mur',.018)
     return pts
 if __name__=='__main__':
-    import shutil
-    from drap import prepare_drap,avance
     VITE=bool(os.environ.get('VITE'));key=sys.argv[1];lar=int(sys.argv[2]) if len(sys.argv)>2 else (720 if len(images(key)[0])<=30 else 640);pas=int(sys.argv[3]) if len(sys.argv)>3 else 1
+    import main as fm,rig
+    import gestes as gl
+    if key in fm.MAIN or key in gl.LENTS or key in ('uchikomi','pompeVite','corde','combo'):rig.SOLIDE.append(1)
     ps,ms=images(key);qp=os.environ.get('POSE');ps=[ps[int(qp)]]*3 if qp else ps;ms=ms[:3] if qp else ms;pr=SEQ[key][1];S=Studio(lar,lar*3//4,int(os.environ.get('SPP',12)),drap=not VITE)
     extra=fixe(S,pr);sol=[solve(p) for p in ps]
     pts=np.concatenate([deforme(CORPS['P'][::9],CORPS['W'][::9],x[0]) for x in sol]+([np.array(extra,float)] if extra else []));S.fit(pts)
     out=os.environ.get('SORTIE','/home/user/r3d2/out')+'/'+key;os.makedirs(out,exist_ok=True)
-    f=None if VITE else prepare_drap(S,[x[0] for x in sol],'/tmp/dr_'+key,1000/np.median(ms),sous_pas=3 if key in RAP else 2,tenue={'papillon':(1.,.75),'hanches':(.3,.1),'kickLent':(.3,.1),'fenteBasse':(.25,.15)}.get(key,(.5,.14) if key in RAP else (.15,.10)));VITE or S.sc.frame_set(1)
+    tour,nt=map(int,os.environ.get('TOUR','0/1').split('/')) # TOUR=1/4 : une image sur quatre, pour calculer à plusieurs
+    tis=None if VITE else np.load(f'/home/user/r3d2/tis/{key}.npz')['Y'];assert VITE or len(tis)==len(ps) # forme du short, simulée avant par tissu.py
     for i in range(0,min(len(ps),int(os.environ.get('MAXI',999))),pas):
-        T,O,R=sol[i];S.pose(T) if VITE else avance(S,f(i));S.clear();props(S,None,O,R,pr,i,len(ps),ps[i]);t0=time.time();S.render(f'{out}/{i:03d}.png')
-    json.dump(dict(n=len(ps),ms=[round(x) for x in ms]),open(out+'/temps.json','w'));shutil.rmtree('/tmp/dr_'+key,ignore_errors=True)
+        if (i//pas)%nt!=tour:continue
+        T,O,R=sol[i];S.pose(T);VITE or S.tissu(tis[i]);S.clear();props(S,None,O,R,pr,i,len(ps),ps[i]);t0=time.time();S.render(f'{out}/{i:03d}.png')
+    json.dump(dict(n=len(ps),ms=[round(x) for x in ms]),open(out+'/temps.json','w'))

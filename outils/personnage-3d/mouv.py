@@ -1,4 +1,5 @@
 """Gestes : poses clés + horloge. Chaque partie du corps a son propre décalage (hanches d'abord, mains et tête ensuite)."""
+import os
 import poses as K
 from poses import *
 from scipy.interpolate import PchipInterpolator as PC
@@ -66,6 +67,12 @@ def rapide(k):
 RAP=('shadow','combo','uchikomi','saut','corde','montees','pompeVite')
 N=dict(squatChaise=(34,2.2),lever=(30,1.6),squatLent=(36,2.6),fente=(34,1.5),pont=(26,1.5),pontNu=(26,1.),pompe=(28,1.6),tirage=(28,1.5),gainage=(12,1.5),lateral=(26,1.1),hanches=(38,2.4),genouElas=(28,1.9),jambeCote=(28,1.9),kickLent=(36,3.2),fenteBasse=(24,1.8),papillon=(24,1.8),epaules=(36,2.6))
 def images(k):
+    import capture,main as fait_main
+    if k in fait_main.MAIN and not os.environ.get('ANCIEN'):return fait_main.MAIN[k]()
+    import gestes,rapides
+    if k in rapides.VITES and not os.environ.get('ANCIEN'):return rapides.VITES[k]()
+    if k in gestes.LENTS and not os.environ.get('ANCIEN'):return gestes.LENTS[k]()
+    if k in capture.CAP and not os.environ.get('ANCIEN'):return capture.poses(k)
     if k in RAP:return rapide(k)
     n,d=N[k];w={'tirage':-.8,'pont':.3,'pontNu':.3,'gainage':0,'lateral':.3}.get(k,1)
     return lent(SEQK(k),n,w,d,a_fente if k=='fente' else None)

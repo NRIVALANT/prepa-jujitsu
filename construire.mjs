@@ -8,10 +8,12 @@ const fichiers = ['/'];
 const poser = (nom, contenu) => { const i = nom.lastIndexOf('.'), u = `/f/${nom.slice(0, i)}.${empreinte(contenu)}${nom.slice(i)}`; writeFileSync('public' + u, contenu); fichiers.push(u); return u; };
 
 const image = Object.fromEntries(readdirSync('img').filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), poser(f, readFileSync('img/' + f))]));
-const meta = JSON.parse(lire('img/meta.json'));
+// Vidéos des mouvements, une par thème. VIDEOS=dossier : autres fichiers (les tests lisent du .webm).
+const dossier = process.env.VIDEOS || 'videos', video = {};
+for (const f of readdirSync(dossier).sort()) { const [, k, c] = f.match(/^(\w+)-(clair|sombre)\./); (video[k] ??= [])[c === 'clair' ? 0 : 1] = poser(f, readFileSync(`${dossier}/${f}`)); }
 const IMG = {
-  pl: Object.fromEntries(Object.entries(meta).map(([k, m]) => [k, { u: image['pl-' + k], c: m.c, l: m.l, n: m.n, t: m.t }])),
-  fx: Object.fromEntries(Object.keys(meta).map(k => [k, [image[`fx-${k}-0`], image[`fx-${k}-1`]]])),
+  v: video,
+  fx: Object.fromEntries(Object.keys(video).map(k => [k, [image[`fx-${k}-0`], image[`fx-${k}-1`]]])),
   ph: Object.fromEntries(Object.keys(image).filter(k => k.startsWith('ph-')).map(k => [k.slice(3), image[k]])),
 };
 const police = poser('hanken-grotesk.woff2', readFileSync('polices/hanken-grotesk.woff2'));

@@ -1,27 +1,35 @@
-/* ---------- Images : mouvements en planches d'images, photos des plats ---------- */
-// Chaque mouvement est une planche d'images (IMG.pl). Les gestes rapides portent la durée de chaque image (t) et tournent en boucle.
-// Les gestes lents vont et viennent entre la première et la dernière image : k = [aller, pause d'arrivée, retour, pause de départ], en millisecondes.
-const FIG = {
-  squatChaise: { k: [2200, 250, 1200, 500] }, lever: { k: [1600, 500, 1600, 500] }, leverVite: { p: 'lever', k: [480, 700, 2200, 600] },
-  squatLent: { k: [2700, 200, 1500, 350] }, fente: { k: [1500, 300, 1300, 500] },
-  pont: { k: [1000, 900, 1500, 400] }, pontVite: { p: 'pontNu', k: [380, 400, 1500, 600] },
-  pompe: { k: [1700, 150, 950, 300] }, tirage: { k: [900, 700, 1500, 300] }, tirageVite: { p: 'tirage', k: [320, 250, 1500, 600] },
-  gainage: { k: [1700, 100, 1700, 100] }, lateral: { k: [1200, 2200, 1200, 500] }, hanches: { k: [2500, 200, 2500, 250] },
-  genouElas: { k: [900, 900, 1900, 300] }, jambeCote: { k: [1000, 900, 1900, 300] }, kickLent: { k: [2400, 1800, 2300, 350] },
-  fenteBasse: { k: [1800, 2600, 1500, 500] }, papillon: { k: [1800, 2600, 1500, 400] }, epaules: { k: [2600, 400, 2600, 300] },
-  shadow: {}, combo: {}, uchikomi: {}, saut: {}, corde: {}, montees: {}, pompeVite: {},
-};
-const planche = cle => FIG[cle].p || cle;
-const doux = u => u * u * (3 - 2 * u);
-function instant(cle, ms) {
-  const { t, n } = IMG.pl[planche(cle)];
-  if (t) { let r = ms % t.reduce((a, b) => a + b, 0), i = 0; while (r >= t[i] && i < n - 1) r -= t[i++]; return i; }
-  const [aller, haut, retour, bas] = FIG[cle].k; let r = ms % (aller + haut + retour + bas);
-  if (r < aller) return Math.round(doux(r / aller) * (n - 1)); r -= aller;
-  if (r < haut) return n - 1; r -= haut;
-  return r < retour ? Math.round((1 - doux(r / retour)) * (n - 1)) : 0;
+/* ---------- Images : mouvements en vidéo, positions fixes, photos des plats ---------- */
+// Chaque mouvement est une courte vidéo en boucle, une par thème (IMG.v = [clair, sombre]), et deux positions fixes (IMG.fx = [départ, geste]).
+// La position de départ s'affiche en attendant la vidéo, et reste seule si l'appareil ne peut pas la lire.
+const calme = matchMedia('(prefers-reduced-motion: reduce)'), nuit = matchMedia('(prefers-color-scheme: dark)');
+const sombre = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : nuit.matches; };
+const fixe = (cle, i, alt) => `<span class="cadre"><img class="mvt" src="${IMG.fx[cle][i]}" width="480" height="360" alt="${alt}"></span>`;
+const animation = (cle, alt) => `<div class="anim" role="img" aria-label="${alt}" data-anim="${cle}"><img src="${IMG.fx[cle][calme.matches ? 1 : 0]}" width="640" height="480" alt=""></div>`;
+let film = null; // la vidéo en cours : { u, v }, gardée d'un affichage à l'autre pour ne pas repartir de zéro
+async function charger(u) {
+  // lue en entier d'abord : une vidéo servie par la copie hors connexion ne peut pas être lue par morceaux
+  if (!u.startsWith('data:')) { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.blob(); }
+  return new Blob([Uint8Array.from(atob(u.slice(u.indexOf(',') + 1)), c => c.charCodeAt(0))], { type: u.slice(5, u.indexOf(';')) });
 }
-const fixe = (cle, i, alt) => `<span class="cadre"><img class="mvt" src="${IMG.fx[planche(cle)][i]}" width="480" height="360" alt="${alt}"></span>`;
-const animation = (cle, alt) => { const p = IMG.pl[planche(cle)]; return `<div class="anim" role="img" aria-label="${alt}" data-anim="${cle}" style="background-image:url(${p.u});background-size:${p.c * 100}% ${p.l * 100}%"></div>`; };
-function placer(el, n) { const p = IMG.pl[planche(el.dataset.anim)]; el.style.backgroundPosition = `${p.c > 1 ? n % p.c / (p.c - 1) * 100 : 0}% ${p.l > 1 ? Math.floor(n / p.c) / (p.l - 1) * 100 : 0}%`; }
+function jouer() {
+  const v = film?.v; if (!v?.isConnected || !v.src || document.hidden) return;
+  // lecture automatique refusée (téléphone en économie d'énergie) : on touche l'image pour lancer
+  v.play().then(() => v.parentElement?.classList.remove('arret'), e => { if (e.name === 'NotAllowedError') v.parentElement?.classList.add('arret'); });
+}
+function animer() {
+  const el = document.querySelector('[data-anim]'), u = el && !calme.matches && IMG.v[el.dataset.anim][+sombre()];
+  if (film && film.u !== u) { film.v.pause(); film.v.remove(); URL.revokeObjectURL(film.v.src); film = null; }
+  if (!u) return;
+  if (!film) {
+    const v = document.createElement('video'), f = film = { u, v };
+    v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disableRemotePlayback = true;
+    v.addEventListener('playing', () => v.classList.add('pret'));
+    charger(u).then(b => { if (film === f) { v.src = URL.createObjectURL(b); jouer(); } }).catch(() => { if (film === f) { v.remove(); film = null; } });
+  }
+  if (film.v.parentElement !== el) { el.append(film.v); el.onclick = jouer; }
+  jouer();
+}
+document.addEventListener('visibilitychange', jouer);
+nuit.addEventListener('change', animer); calme.addEventListener('change', animer);
+new MutationObserver(animer).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 const photo = (id, alt = '') => `<img class="plat" src="${IMG.ph[id]}" width="640" height="480" alt="${alt}">`;
