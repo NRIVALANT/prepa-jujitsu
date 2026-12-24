@@ -94,7 +94,21 @@ cach_=(CF[:,2]>.15)&(CF[:,2]<COL(CF)-.045)&(LL<MA-.14)|(CF[:,2]<=.16)&(CF[:,2]>O
 if not os.environ.get('NU'):
     f=FB[~cach_];u,inv=np.unique(f,return_inverse=True);peau=dict(P=V[u],W=WM[u],F=inv.reshape(-1,4),UV=UB[~cach_])
 else:peau=dict(CORPS,UV=UB)
-PIECES={'peau':peau,'haut':haut,'cuis':cuis,'bas':bas,'yeux':proxy('eye'),'sourcils':proxy('proxies/eyebrows/eyebrow001'),'cils':proxy('proxies/eyelashes/eyelashes01'),'cheveux':proxy(os.environ.get('CHEV','proxies/hair/short02'))}
+haut['P'][:,2]=np.where((haut['P'][:,2]<.172)&(np.abs(haut['P'][:,1])<.24),.172,haut['P'][:,2]) # l'ourlet s'arrête sous la ceinture du short
+_z=np.clip((.225-haut['P'][:,2])/.03,0,1)*(np.abs(haut['P'][:,1])<.24);haut['P'][:,1]*=1-.06*_z;haut['P'][:,0]=.02+(haut['P'][:,0]-.02)*(1-.09*_z)
+def ceinture():
+    """taille du short : un bandeau régulier qui couvre la jonction avec le haut"""
+    from scipy.ndimage import gaussian_filter1d as g1
+    from scipy.spatial import cKDTree
+    t=[BVHTree.FromPolygons(p['P'].tolist(),[list(map(int,q)) for q in p['F']]) for p in (haut,bas)];zz=np.linspace(.158,.236,7);n=120;th=np.arange(n)*2*np.pi/n;R_=np.zeros((7,n))
+    for i,z in enumerate(zz):
+        for j,a in enumerate(th):
+            r=[(q[0]-__import__('mathutils').Vector((.02,0,z))).length for q in (b.ray_cast((.02,0,z),(np.cos(a),np.sin(a),0),.3) for b in t) if q[0]];R_[i,j]=max(r) if r else np.nan
+        k=np.isfinite(R_[i]);R_[i]=np.interp(np.arange(n),np.arange(n)[k],R_[i][k],period=n)
+    R_=np.maximum(g1(g1(R_,2.5,axis=1,mode='wrap'),1.,axis=0,mode='nearest'),0)+np.array([.0075,.009,.0095,.0095,.0095,.009,.0065])[:,None]
+    P_=np.array([(.02+R_[i,j]*np.cos(th[j]),R_[i,j]*np.sin(th[j]),zz[i]) for i in range(7) for j in range(n)]);d,k=cKDTree(CORPS['P']).query(P_,8);w=1/(d+.01);w/=w.sum(1,keepdims=True)
+    W_=(CORPS['W'][k]*w[...,None]).sum(1);F_=np.array([(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(6) for j in range(n)]);return dict(P=P_,W=W_,F=F_,UV=np.stack([P_[F_][:,:,1]*1.3+P_[F_][:,:,0],P_[F_][:,:,2]],-1),hide=set())
+PIECES={'ceint':ceinture(),'peau':peau,'haut':haut,'cuis':cuis,'bas':bas,'yeux':proxy('eye'),'sourcils':proxy('proxies/eyebrows/eyebrow001'),'cils':proxy('proxies/eyelashes/eyelashes01'),'cheveux':proxy(os.environ.get('CHEV','proxies/hair/short02'))}
 # ---------- matières ----------
 def base(n,rough=.6,c='#808080'):
     m=bpy.data.materials.new(n);m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=rough;b.inputs['Base Color'].default_value=lin(c);return m,t,b
@@ -106,7 +120,7 @@ def bruit(t,sc,det=3,coord='UV'):
     c=t.nodes.new('ShaderNodeTexCoord');n=t.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=sc;n.inputs['Detail'].default_value=det;t.links.new(c.outputs[coord],n.inputs['Vector']);return n
 def m_peau():
     m,t,b=base('peau',.48);L=t.links.new
-    i=img(t,A_+'skins/young_caucasian_male2.jpg');h=t.nodes.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=.93;h.inputs['Value'].default_value=.82;h.inputs['Hue'].default_value=.503;L(i.outputs[0],h.inputs['Color']);L(h.outputs[0],b.inputs['Base Color'])
+    i=img(t,A_+'skins/young_caucasian_male2.jpg');h=t.nodes.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=float(os.environ.get('SAT',1.12));h.inputs['Value'].default_value=float(os.environ.get('VAL',.80));h.inputs['Hue'].default_value=.503;L(i.outputs[0],h.inputs['Color']);L(h.outputs[0],b.inputs['Base Color'])
     b.inputs['Subsurface Weight'].default_value=.22;b.inputs['Subsurface Radius'].default_value=(1,.35,.18);b.inputs['Subsurface Scale'].default_value=.012;b.inputs['Specular IOR Level'].default_value=.42
     n=bruit(t,420,4);bw=t.nodes.new('ShaderNodeRGBToBW');L(i.outputs[0],bw.inputs[0])
     b1=t.nodes.new('ShaderNodeBump');b1.inputs['Strength'].default_value=.35;b1.inputs['Distance'].default_value=.006;L(bw.outputs[0],b1.inputs['Height'])
@@ -138,7 +152,7 @@ class Studio:
         sc.render.resolution_x=w;sc.render.resolution_y=h;sc.render.use_persistent_data=True;sc.view_settings.view_transform='Standard'
         sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA';sc.render.image_settings.compression=5;sc.render.film_transparent=True
         wd=bpy.data.worlds.new('w');sc.world=wd;wd.use_nodes=True;bg=wd.node_tree.nodes['Background'];bg.inputs[0].default_value=(.93,.96,1,1);bg.inputs[1].default_value=.5
-        s.m={'peau':m_peau(),'haut':m_lycra('haut','#2f4a80','#28406f'),'cuis':m_lycra('cuis','#191d2b','#12151f'),'bas':m_tissu('bas','#191d2b','#12151f',.8,.9),
+        s.m={'ceint':m_tissu('ceint','#1b2030','#141823',.75,.3),'peau':m_peau(),'haut':m_lycra('haut','#2f4a80','#28406f'),'cuis':m_lycra('cuis','#191d2b','#12151f'),'bas':m_tissu('bas','#191d2b','#12151f',.8,.9),
           'yeux':m_alpha('yeux',A_+'textures/eye_brown.png',.08),'sourcils':m_alpha('sourcils',A_+'proxies/eyebrows/eyebrow001.webp',.7,.6,1),'cils':m_alpha('cils',A_+'proxies/eyelashes/eyelashes01.webp',.7,.4),'cheveux':m_alpha('cheveux',A_+os.environ.get('CHEV','proxies/hair/short02')+'.webp',.5,.55,.9,1.25),
           'bois':m_uni('bois','#8a6f55',.55),'noir':m_uni('noir','#1d1f26',.5),'ela':m_uni('ela','#a8332f',.45),'mur':m_uni('mur','#5a6275',.8)}
         g=bpy.data.meshes.new('sol');g.from_pydata([(-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0)],[],[(0,1,2,3)]);s.sol=bpy.data.objects.new('sol',g);sc.collection.objects.link(s.sol);s.sol.is_shadow_catcher=True
@@ -161,7 +175,7 @@ class Studio:
             o=bpy.data.objects.new(k,me);sc.collection.objects.link(o)
             if k in('haut','bas'):
                 a=o.modifiers.new('e','SOLIDIFY');a.thickness=.004;a.offset=1
-            if k in('peau','haut','cuis','bas','yeux'):md=o.modifiers.new('s','SUBSURF');md.levels=md.render_levels=1 if k not in('peau','haut','cuis') else int(os.environ.get('SUB',2))
+            if k in('peau','haut','cuis','bas','yeux','ceint'):md=o.modifiers.new('s','SUBSURF');md.levels=md.render_levels=1 if k not in('peau','haut','cuis') else int(os.environ.get('SUB',2))
             s.ob[k]=(o,p)
         s.tmp=[]
     def look(s,o,at):

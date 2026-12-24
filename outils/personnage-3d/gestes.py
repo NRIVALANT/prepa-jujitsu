@@ -47,8 +47,33 @@ def fente():
     a_,b_=SE('fente',0),SE('fente',1);b_=P(b_,pitch=5,head=-3)
     m=mel(a_,b_,.5,hip=(-.16,0,.845),pitch=7,fR=(-.42,-.12,.17),fpR=38,tR=20);r=mel(a_,b_,.45,hip=(-.13,.02,.82),pitch=8,fR=(-.40,-.12,.185),fpR=42,tR=22)
     return aller(a_,b_,1.35,.35,1.25,.5,(.5,m),(.55,r),ret=.9)
-def pont():return aller(SE('pont',0),SE('pont',1),1.05,.95,1.4,.35,ret=.5,equil=.4,figes=('hL','hR'))
-def pontNu():return aller(SE('pont',0),SE('pont',1),.42,.4,1.4,.45,ret=.35,equil=.4,figes=('hL','hR'))
+def garde(k,f):
+    """calcul un peu long : gardé dans poses_<geste>.pkl (à effacer si le geste change)"""
+    import pickle,os
+    n=os.path.dirname(os.path.abspath(__file__))+f'/poses_{k}.pkl'
+    if not os.path.exists(n):r=f();pickle.dump(r,open(n+'.t','wb'));os.replace(n+'.t',n)
+    return pickle.load(open(n,'rb'))
+def au_sol(r):
+    """pont : le haut du dos et la tête restent posés sur le tatami, le bassin aussi en bas du geste ; seuls le buste et la nuque sont ajustés"""
+    from scene import CORPS,deforme,names
+    from scipy.optimize import least_squares
+    ps,ms=r;W=CORPS['W'];g=lambda *q:np.where(W[:,[k.startswith(q) for k in names]].sum(1)>.55)[0]
+    I=[g('spine02','spine01','clavicle','shoulder01'),g('head','neck03'),g('root','spine05','pelvis','upperleg01')];sel=np.concatenate(I);c=np.cumsum([0]+[len(i) for i in I]);bas=min(p['hip'][2] for p in ps);haut=max(p['hip'][2] for p in ps)
+    def hauteurs(p):z=deforme(CORPS['P'][sel],W[sel],solve(p)[0])[:,2];return [np.sort(z[a_:b_])[:12].mean() for a_,b_ in zip(c,c[1:])]
+    sol=[];x0=np.zeros(3)
+    for p in ps:
+        u=(p['hip'][2]-bas)/(haut-bas)
+        def q(x):return P(p,pitch=p['pitch']+x[0]*20,head=p['head']+x[1]*20,hip=p['hip']+A(0,0,x[2]*.05*(1-u)**2))
+        def e(x):h=hauteurs(q(x));return [(h[0]-.006)*100,(h[1]-.006)*60,(h[2]-.008)*100*(1-u)**4,x[2]*.3*u,x[1]*.15]
+        x0=least_squares(e,x0,diff_step=.02,max_nfev=12).x;sol.append(x0)
+    n=len(ps);X=np.array(sol)
+    for _ in range(2):X=(np.roll(X,1,0)+2*X+np.roll(X,-1,0))/4
+    for p,x in zip(ps,X):
+        u=(p['hip'][2]-bas)/(haut-bas);p['pitch']+=x[0]*20;p['head']+=x[1]*20;p['hip']=p['hip']+A(0,0,x[2]*.05*(1-u)**2)
+    return ps,ms
+_PM=dict(hL=(-.02,.38,.035),hR=(-.02,-.38,.035),eL=(-.3,1,-.1),eR=(-.3,-1,-.1))
+def pont():return garde('pont',lambda:au_sol(aller(P(SE('pont',0),**_PM),P(SE('pont',1),**_PM),1.05,.95,1.4,.35,ret=.5,equil=.4,figes=('hL','hR'))))
+def pontNu():return garde('pontNu',lambda:au_sol(aller(P(SE('pont',0),**_PM),P(SE('pont',1),**_PM),.42,.4,1.4,.45,ret=.35,equil=.4,figes=('hL','hR'))))
 def tirage():
     a_,b_=SE('tirage',0),SE('tirage',1);b_=P(b_,pitch=-4,hL=(.05,.26,1.09),hR=(.05,-.26,1.09),head=2)
     return aller(P(a_,pitch=6),b_,.95,.6,1.35,.3,ret=-.7)
@@ -70,7 +95,18 @@ def kickLent():
     a_,b_,c_=(SE('kickLent',i) for i in range(3))
     return joue([(0,a_),(1.1,b_),(1.3,b_),(2.2,c_),(3.6,c_),(4.4,b_),(4.55,b_),(5.5,a_),(5.8,a_)],[(1.1,0),(.2,1),(.9,0),(1.4,1),(.8,0),(.15,1),(.95,0),(.3,1)],ret=.6,equil=1.6,figes=('hL',))
 def fenteBasse():return aller(SE('fenteBasse',0),SE('fenteBasse',1),1.6,1.6,1.4,.4,ret=1.,souffle=1.7)
-def papillon():return aller(SE('papillon',0),SE('papillon',1),1.7,1.5,1.4,.4,ret=.6,souffle=1.8,equil=.5,figes=('hL','hR'))
+def assis(r):
+    """assis par terre : le bassin descend jusqu'à ce que le short touche le tatami"""
+    from scene import PIECES,CORPS,names,deforme
+    ps,ms=r;b=PIECES['bas'];m=CORPS['W'][:,[k.startswith(('foot','toe')) for k in names]].sum(1)>.6
+    for _ in range(3):
+        d=np.array([np.sort(deforme(b['P'],b['W'],solve(p)[0])[:,2])[:15].mean() for p in ps])-.001;d=(np.roll(d,1)+2*d+np.roll(d,-1))/4
+        g=np.array([deforme(CORPS['P'][m],CORPS['W'][m],solve(p)[0])[:,2].min() for p in ps])-.002;g=(np.roll(g,1)+2*g+np.roll(g,-1))/4
+        for p,x,y in zip(ps,d,g):
+            p['hip']=p['hip']-A(0,0,x)
+            for c in ('fL','fR','hL','hR'):p[c]=p[c]-A(0,0,y)
+    return ps,ms
+def papillon():return garde('papillon',lambda:assis(aller(SE('papillon',0),SE('papillon',1),1.7,1.5,1.4,.4,ret=.6,souffle=1.8,equil=.5,figes=('hL','hR'))))
 def epaules():
     a_,b_,c_=(SE('epaules',i) for i in range(3));return joue([(0,a_),(1.15,b_),(2.2,c_),(2.7,c_),(3.75,b_),(4.9,a_),(5.2,a_)],[(2.2,0),(.5,1),(2.2,0),(.3,1)],ret=.6,souffle=1.5)
 LENTS={k:globals()[k] for k in 'squatChaise lever fente pont pontNu tirage gainage lateral hanches genouElas jambeCote kickLent fenteBasse papillon epaules'.split()}

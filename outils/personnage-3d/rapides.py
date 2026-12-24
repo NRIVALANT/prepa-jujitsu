@@ -3,13 +3,20 @@ import numpy as np
 from poses import *
 import capture as C,main as M,gestes as G
 from mouv import u15,PC
+# entrée de projection : les mains montent en tirant, l'épaule droite passe sous l'élastique, puis tout descend devant
+mains=lambda q,L,R,eL=(-.2,.5,-1),eR=(-.1,-.45,-1),hdL=(1,0,-.12),hdR=(1,0,-.12),**k:P(q,hL=L,hR=R,eL=eL,eR=eR,hdL=hdL,hdR=hdR,pnL=(0,-1,0),pnR=(0,1,0),**k)
+v0=mains(u0,(.43,.01,-.08),(.43,-.01,-.08),hdL=(.93,0,-.36),hdR=(.93,0,-.36),hip=(-.05,0,.89))
+v1=mains(u1,(.40,-.02,.15),(.27,.0,.17))
+v2=mains(u2,(.40,-.10,-.02),(.25,.05,.05),(0,.5,-1),(.1,-.35,-1),(1,-.2,-.1),(.9,.3,.1),pitch=24,head=-6)
+v3=mains(v2,(.36,-.17,-.16),(.29,.06,-.04),(0,.6,-1),(.1,-.3,-1),(.8,-.5,-.2),(.8,.4,-.1),hip=(.405,0,.69),pitch=36,bend=18,head=-10)
 def uchikomi():
-    # appel, pivot sur l'avant du pied, dos à l'ancrage, genoux fléchis, retour en garde
-    ap=P(u0,hip=(-.055,0,.885),pitch=1,hL=(.48,-.08,-.06),hR=(.48,.08,-.06))
-    pas=G.mel(u0,u1,.62,yaw=38,fR=(.20,-.12,.13),fpR=22,tR=18,hip=(.07,0,.86));m=G.mel(u1,u2,.5,yaw=140,hip=(.27,0,.77),fL=(.27,.0,.12),fpL=14,tL=12)
-    r1=G.mel(u1,u2,.55,yaw=138,hip=(.26,0,.79),fL=(.26,.0,.12),fpL=14,tL=12);r2=G.mel(u0,u1,.55,yaw=42,fR=(.14,-.10,.125),fpR=18,tR=14)
-    c=[(0,u0),(.22,ap),(.42,pas),(.58,u1),(.76,m),(.95,u2),(1.35,P(u2,hip=(.405,0,.695),pitch=32)),(1.62,r1),(1.86,u1),(2.08,r2),(2.35,u0),(2.6,u0)]
-    return G.joue(c,[(.95,0),(.4,1),(1.0,0),(.25,1)],ret=.45,equil=.6,souffle=.6,ips=30)
+    ap=mains(v0,(.36,.02,.06),(.34,-.02,.10),hdL=(1,0,-.2),hdR=(1,0,-.2),hip=(-.085,0,.885),pitch=0,head=2)
+    pas=mains(G.mel(v0,v1,.62,yaw=38,fR=(.20,-.12,.13),fpR=22,tR=18,hip=(.07,0,.86)),(.38,.0,.15),(.31,-.01,.19))
+    m=mains(G.mel(v1,v2,.5,yaw=140,hip=(.27,0,.77),fL=(.27,.0,.12),fpL=14,tL=12),(.41,-.05,.12),(.25,.02,.16),pitch=12)
+    r1=mains(G.mel(v1,v2,.55,yaw=138,hip=(.26,0,.79),fL=(.26,.0,.12),fpL=14,tL=12),(.40,-.05,.12),(.26,.02,.16),pitch=12)
+    r2=mains(G.mel(v0,v1,.55,yaw=42,fR=(.14,-.10,.125),fpR=18,tR=14),(.38,.0,.12),(.33,-.01,.14))
+    c=[(0,v0),(.26,ap),(.50,pas),(.68,v1),(.88,m),(1.08,v2),(1.48,v3),(1.80,r1),(2.06,v1),(2.30,r2),(2.62,v0),(2.9,v0)]
+    return G.joue(c,[(1.08,0),(.4,1),(1.14,0),(.28,1)],ret=.45,equil=.6,souffle=.6,ips=30)
 def pompeVite(ips=30):
     _,_,O,_=M.etat(24);hx=O['upperarm01.L'][0]-.04
     # pente du corps, mains : bas, poussée, envol, réception amortie, descente
@@ -24,9 +31,9 @@ def corde(ips=32):
     n=17;out=[];T=n/ips
     for i in range(n): # un saut : amorti, poussée des chevilles, envol, réception sur l'avant du pied
         w=2*np.pi*i/n;h=max(0,-np.cos(w));am=max(0,np.cos(w));e=h**.8
-        p=P(ST,**cR);p['hip']=A(-.005,0,.925+.052*e-.022*am);p['pitch']=2+1.5*am;p['bend']=1.5*am;p['head']=-1.5*am+.8*np.sin(w-.6)
+        p=P(ST,**cR);p['hip']=A(-.005,0,.925+.098*e-.022*am);p['pitch']=2+1.5*am;p['bend']=1.5*am;p['head']=-1.5*am+.8*np.sin(w-.6)
         for s in 'LR':
-            p['f'+s]=A(0,S1[s]*.10,.108+.045*e);p['fp'+s]=16+16*e;p['t'+s]=16-6*e;g=S1[s]
+            p['f'+s]=A(0,S1[s]*.10,.108+.112*e);p['fp'+s]=16+12*e;p['t'+s]=16-6*e;g=S1[s]
             p['h'+s]=A(.13+.022*np.sin(w),g*.36,1.035+.02*np.cos(w)+.018*e);p['hd'+s]=A(.8,g*(.62+.1*np.cos(w)),-.15+.32*np.sin(w))
         out.append(p)
     return out,[T*1000/n]*n

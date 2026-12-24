@@ -8,9 +8,9 @@ const fichiers = ['/'];
 const poser = (nom, contenu) => { const i = nom.lastIndexOf('.'), u = `/f/${nom.slice(0, i)}.${empreinte(contenu)}${nom.slice(i)}`; writeFileSync('public' + u, contenu); fichiers.push(u); return u; };
 
 const image = Object.fromEntries(readdirSync('img').filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), poser(f, readFileSync('img/' + f))]));
-// Vidéos des mouvements, une par thème. VIDEOS=dossier : autres fichiers (les tests lisent du .webm).
+// Vidéos des mouvements. VIDEOS=dossier : autres fichiers (les tests lisent du .webm).
 const dossier = process.env.VIDEOS || 'videos', video = {};
-for (const f of readdirSync(dossier).sort()) { const [, k, c] = f.match(/^(\w+)-(clair|sombre)\./); (video[k] ??= [])[c === 'clair' ? 0 : 1] = poser(f, readFileSync(`${dossier}/${f}`)); }
+for (const f of readdirSync(dossier).sort()) video[f.split('.')[0]] = poser(f, readFileSync(`${dossier}/${f}`));
 const IMG = {
   v: video,
   fx: Object.fromEntries(Object.keys(video).map(k => [k, [image[`fx-${k}-0`], image[`fx-${k}-1`]]])),
