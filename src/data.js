@@ -73,13 +73,16 @@ const EX = {
     how: ['Debout, une main sur le mur ou le poteau.', 'Lève un genou, ouvre-le sur le côté, puis ramène-le derrière toi.', 'Fais des cercles lents, dans les deux sens, 5 fois par jambe.'], err: 'Le buste tourne avec la jambe.' },
   'mob-epaules': { n: 'Mobilité des épaules', g: 'Mobilité', fig: 'epaules', mat: 'Élastique léger', a: 'Élastique tenu bras devant', b: 'Bras tendus au-dessus de la tête',
     how: ['Tiens l’élastique mains très écartées.', 'Monte les bras tendus au-dessus de la tête, lentement.', 'Redescends devant. 10 répétitions sans douleur.'], err: 'Cambrer le dos pour monter plus haut.' },
+  'uchikomi-duo': { n: 'Uchikomi avec partenaire', g: 'Combat', fig: 'uchikomi', mat: 'Un partenaire, ou les élastiques à prises bien ancrés', a: 'Saisie prise, genoux souples', b: 'Entrée de projection, genoux fléchis',
+    how: ['Prends ta saisie et enchaîne les entrées à fond pendant 20 secondes. L’animation montre l’entrée avec l’élastique.', 'Au bip, projette ton partenaire.', 'Repose-toi 10 secondes, puis repars. Le chrono s’enchaîne tout seul.', 'S’il y a deux blocs, souffle 5 minutes entre les deux.'],
+    err: 'Bâcler le déséquilibre pour aller plus vite.', genou: 'Pivote sur l’avant du pied : le genou suit le pied et ne se tord pas.' },
 };
 
 // Programme : [jour (1 = lundi), exercice, prescriptions des semaines du bloc, précision]
 const BLOCS = [
   { de: 1, nom: 'Force', repos: 90, conseil: 'Arrête chaque série quand tu pourrais encore faire 2 répétitions.', l: [
     [2, 'pompes', ['2 x 8', '3 x 8', '3 x 10']], [2, 'tirage', ['2 x 10', '3 x 10', '3 x 12']],
-    [3, 'corde', ['3 min', '4 min', '5 min']], [4, 'uchikomi', ['4 x 10 s', '5 x 10 s', '6 x 10 s']],
+    [3, 'corde', ['3 min', '4 min', '5 min']], [4, 'uchikomi-duo', ['1 bloc de 10 x 20 s', '2 blocs de 10 x 20 s', '2 blocs de 10 x 20 s'], 'projection au bip'],
     [6, 'squat-chaise', ['3 x 8', '4 x 8', '4 x 10']], [6, 'fente-arriere', ['2 x 8', '3 x 8', '3 x 10'], 'par jambe'],
     [6, 'pont-fessier', ['3 x 12', '3 x 15', '4 x 12']], [6, 'pompes', ['3 x 8', '4 x 8', '4 x 10']],
     [6, 'tirage', ['3 x 10', '4 x 10', '4 x 12']], [6, 'gainage', ['3 x 30 s', '3 x 40 s', '3 x 45 s']],
@@ -88,7 +91,7 @@ const BLOCS = [
     [6, 'genou-elastique', ['2 x 12', '2 x 12', '2 x 10'], 'par jambe']] },
   { de: 4, nom: 'Explosivité', repos: 120, conseil: 'Fais chaque répétition le plus vite possible, et arrête la série dès que tu ralentis.', l: [
     [2, 'pompes-explosives', ['2 x 5', '3 x 5', '3 x 5']], [2, 'tirage-rapide', ['2 x 8', '3 x 8', '3 x 8']],
-    [3, 'corde', ['3 min', '5 min', '5 min']], [4, 'uchikomi', ['5 x 8 s', '6 x 8 s', '8 x 8 s']],
+    [3, 'corde', ['3 min', '5 min', '5 min']], [4, 'uchikomi-duo', ['2 blocs de 10 x 20 s', '2 blocs de 10 x 20 s', '2 blocs de 10 x 20 s'], 'projection au bip'],
     [6, 'chaise-explosif', ['3 x 5', '4 x 5', '5 x 5']], [6, 'petits-sauts', ['', '3 x 3', '4 x 3'], 'si aucune douleur'],
     [6, 'pompes-explosives', ['3 x 5', '4 x 5', '5 x 5']], [6, 'tirage-rapide', ['3 x 6', '4 x 6', '5 x 6']],
     [6, 'pont-rapide', ['3 x 8', '3 x 10', '4 x 8']], [6, 'gainage-lateral', ['2 x 30 s', '3 x 30 s', '3 x 40 s'], 'par côté'],
@@ -97,7 +100,7 @@ const BLOCS = [
     [6, 'genou-elastique', ['2 x 8', '2 x 8', '2 x 8'], 'par jambe']] },
   { de: 7, nom: 'Vitesse et combat', repos: 120, conseil: 'Peu de séries, mais à pleine vitesse. Arrête dès que tu ralentis.', l: [
     [2, 'pompes-explosives', ['3 x 4', '2 x 4']], [3, 'corde', ['5 fois', '4 fois'], '20 s vite puis 40 s lent'],
-    [4, 'uchikomi', ['8 x 8 s', '6 x 6 s']], [6, 'uchikomi', ['8 x 8 s', '6 x 6 s'], 'à vitesse maximale'],
+    [4, 'uchikomi-duo', ['2 blocs de 10 x 20 s', '1 bloc de 10 x 20 s'], 'projection au bip'], [6, 'uchikomi', ['8 x 8 s', '6 x 6 s'], 'à vitesse maximale'],
     [6, 'pieds-poings', ['3 rounds de 3 min', '2 rounds de 3 min'], '3 min de repos'], [6, 'chaise-explosif', ['3 x 4', '2 x 4']],
     [6, 'tirage-rapide', ['3 x 6', '2 x 6']], [6, 'gainage', ['3 x 30 s', '2 x 30 s']],
     [2, 'genou-elastique', ['2 x 8', '2 x 6'], 'par jambe'], [2, 'jambe-cote', ['2 x 12', '2 x 10'], 'par jambe'],

@@ -43,6 +43,7 @@ function surcharge(d) {
 const deJambes = ex => EX[ex].g === 'Jambes' || ['chaise-explosif', 'petits-sauts', 'pont-rapide', 'corde'].includes(ex);
 // Réduit le nombre de séries, ou la durée quand il n'y a qu'un bloc
 function moins(dose, f) {
+  const b = blocs(dose); if (b) return b.n > 1 ? `${Math.max(1, Math.floor(b.n * f))} bloc de ${b.par} x ${b.s} s` : `1 bloc de ${Math.max(1, Math.round(b.par * f))} x ${b.s} s`;
   const n = +dose.match(/^\d+/)[0], m = Math.max(1, Math.round(n * f));
   return dose.replace(/^\d+/, m).replace(/^1 rounds/, '1 round');
 }
@@ -60,7 +61,7 @@ const RATTRAPAGE = {
   4: [['pieds-poings', ['3 rounds de 2 min', '4 rounds de 2 min', '3 rounds de 3 min'], 'à vide, avec une entrée à la fin de chaque enchaînement'], ['pont-fessier', ['2 x 12', '3 x 12', '2 x 12']], ['gainage', ['3 x 30 s', '3 x 40 s', '2 x 30 s']], ['papillon', ['2 x 30 s', '2 x 30 s', '2 x 30 s']]],
 };
 const echauffement = () => ECHAUF.map(([ex, dose, note], i) => ({ ex, dose, note, repos: 0, i }));
-const minutes = q => Math.max(10, Math.round((q.l.reduce((s, x) => s + series(x.dose) * ((duree(x.dose) || 40) + Math.min(x.repos, 90)), 0) / 60 + (q.ech ? 8 : 0)) / 5) * 5);
+const minutes = q => Math.max(10, Math.round((q.l.reduce((s, x) => s + series(x.dose) * ((duree(x.dose) || 40) + Math.min(x.repos, 90)) + ((blocs(x.dose)?.n || 1) - 1) * PAUSE_BLOC, 0) / 60 + (q.ech ? 8 : 0)) / 5) * 5);
 
 const seanceNotee = d => cochees(d) || activites(d).some(a => ACTIV[a.type][2] && a.min >= 15);
 // Avant le 11 janvier : une séance légère le mardi et le samedi, avec un jour de repos entre deux efforts
@@ -99,8 +100,9 @@ function seance(d) {
   else if (parti) {
     const b = w < 4 ? 0 : w < 7 ? 1 : 2;
     let plusL = RATTRAPAGE[j].map(([ex, dose, note], i) => ({ ex, dose: w === 8 ? moins(dose[b], .5) : dose[b], note: note || '', repos: EX[ex].g === 'Hanches' ? 0 : 60, i: 20 + i }));
+    const chezToi = q.l.map(x => x.ex === 'uchikomi-duo' ? { ...x, ex: 'uchikomi', note: 'à l’élastique' } : x);
     if (cardio) plusL = plusL.filter(x => !['shadow', 'pieds-poings'].includes(x.ex) || S.faits[d]?.['s' + x.i + '-' + x.ex]);
-    q = { l: [...plusL.filter(x => !q.l.some(y => y.ex === x.ex)), ...q.l].sort((a, c) => (EX[a.ex].g === 'Hanches') - (EX[c.ex].g === 'Hanches')), ech: cardio ? null : echauffement(), soir: true };
+    q = { l: [...plusL.filter(x => !q.l.some(y => y.ex === x.ex)), ...chezToi].sort((a, c) => (EX[a.ex].g === 'Hanches') - (EX[c.ex].g === 'Hanches')), ech: cardio ? null : echauffement(), soir: true };
   }
 
   // Activités en plus : le jour même, puis le lendemain

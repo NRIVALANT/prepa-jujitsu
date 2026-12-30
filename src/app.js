@@ -42,18 +42,22 @@ function prevu(d) {
   if (w > 9 || d > JOUR_J) return { t: 'Récupération', s: 'La préparation est terminée. Repos, marche et sommeil.', l: [] };
   if (w === 9) { const x = SEM9[j]; return { ...x, l: x.l.map(y => it(y, y[0] === "uchikomi" ? 120 : 0)), sac: j === 5 }; }
   const b = BLOCS[w < 4 ? 0 : w < 7 ? 1 : 2];
-  const l = b.l.filter(x => x[0] === j && x[2][w - b.de]).map(([, ex, r, note]) => it([ex, r[w - b.de], note], ex === 'uchikomi' && w > 6 ? 50 : ex === 'pieds-poings' ? 180 : ['corde', 'fente-basse', 'papillon'].includes(ex) ? 0 : EX[ex].g === 'Hanches' ? 45 : b.repos)).map((x, i) => ({ ...x, i }));
+  const l = b.l.filter(x => x[0] === j && x[2][w - b.de]).map(([, ex, r, note]) => it([ex, r[w - b.de], note], ex === 'uchikomi-duo' ? 10 : ex === 'uchikomi' && w > 6 ? 50 : ex === 'pieds-poings' ? 180 : ['corde', 'fente-basse', 'papillon'].includes(ex) ? 0 : EX[ex].g === 'Hanches' ? 45 : b.repos)).map((x, i) => ({ ...x, i }));
   const r = { t: SPORT[j], s: '', l, conseil: l.length ? b.conseil : '' };
   if (j === 6) { r.ech = ECHAUF.map(x => it(x, 0)); r.s = w === 4 ? 'Semaine volontairement plus légère, pour récupérer.' : 'La plus grosse séance de la semaine.'; }
   if (j === 1) r.s = 'Rien d’autre à faire aujourd’hui.';
   if (j === 2) { r.s = 'Fais d’abord ces exercices chez toi, puis va au five.'; r.titre = 'Avant le five'; }
   if (j === 3) { r.s = 'Commence par ces exercices. Les étirements se font après la boxe.'; r.titre = 'Autour de la boxe'; }
-  if (j === 4) { const k = JEUDI[w >= 8 ? 8 : w === 7 ? 7 : w > 3 ? 4 : 1]; r.s = 'Un exercice à faire juste après l’échauffement du cours.'; r.titre = 'Au début du cours'; r.tech = [k[0], k[1], w >= 3 && w <= 7 ? 'Reste 20 min de plus avec un partenaire, sans combat dur.' : '']; }
+  if (j === 4) { const k = JEUDI[w >= 8 ? 8 : w === 7 ? 7 : w > 3 ? 4 : 1]; r.s = 'Un exercice à faire à la fin du cours, avec un partenaire.'; r.titre = 'À la fin du cours'; r.conseil = w === 1 ? 'Un seul bloc cette semaine, à fond.' : w === 8 ? 'Un seul bloc : on allège avant les France.' : 'Chaque série à fond. Si tu récupères mal, arrête-toi après le premier bloc.'; r.tech = [k[0], k[1], w >= 3 && w <= 7 ? 'Reste 20 min de plus avec un partenaire, sans combat dur.' : '']; }
   if (j === 5) r.s = 'Rien à faire aujourd’hui.';
   if (j === 0) r.s = 'Marche tranquille si tu en as envie.';
   return r;
 }
-const series = dose => +(dose.match(/^(\d+) (?:x|fois|rounds)/)?.[1] || 1);
+// « 2 blocs de 10 x 20 s » : séries enchaînées, longue pause entre les blocs
+const blocs = dose => { const m = /^(\d+) blocs? de (\d+) x (\d+) s$/.exec(dose); return m && { n: +m[1], par: +m[2], s: +m[3] }; };
+const PAUSE_BLOC = 300;
+const series = dose => { const b = blocs(dose); return b ? b.n * b.par : seriesSimples(dose); };
+const seriesSimples = dose => +(dose.match(/^(\d+) (?:x|fois|rounds)/)?.[1] || 1);
 function duree(dose) { if (/fois$/.test(dose)) return 60; const m = dose.match(/(\d+) (s|min)$/); return m ? m[1] * (m[2] === 'min' ? 60 : 1) : 0; }
 // x.i : place d'origine dans la séance, pour que les séries cochées restent les bonnes quand la liste change
 const cleIt = (x, i, e) => (e ? 'e' : 's') + (x.i ?? i) + '-' + x.ex;
@@ -70,6 +74,7 @@ const jourFec = d => [5].includes(js(d)) ? 'Un quart de féculents dans l’assi
 /* ---------- Vues ---------- */
 // « 2 x 8 » devient « 2 séries de 8 répétitions »
 function direDose(dose) {
+  const b = blocs(dose); if (b) return `${b.n} bloc${b.n > 1 ? 's' : ''} de ${b.par} séries de ${b.s} secondes`;
   const m = /^(\d+) x (\d+)( s)?$/.exec(dose); if (!m) return /fois$/.test(dose) ? dose + ' 1 min' : dose;
   return `${m[1]} série${m[1] > 1 ? 's' : ''} de ${m[2]}${m[3] ? ' secondes' : ' répétitions'}`;
 }
@@ -115,6 +120,7 @@ function vueJour() {
 /* ---------- Séance guidée : un exercice à la fois ---------- */
 let guide = null, chrono = null; // guide : place dans la séance ; chrono : effort ou repos en cours
 const deuxCotes = x => /par (côté|jambe)/.test(x.note);
+const direSerie = (dose, f, n) => { const b = blocs(dose); return b ? `${b.n > 1 ? `Bloc ${Math.floor(f / b.par) + 1} sur ${b.n}, série` : 'Série'} ${f % b.par + 1} sur ${b.par}` : `Série ${f + 1} sur ${n}`; };
 const temps = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const reste = () => Math.max(0, Math.ceil((chrono.fin - Date.now()) / 1000));
 function vueFaire() {
@@ -122,22 +128,22 @@ function vueFaire() {
   if (guide === null || guide >= L.length) guide = L.findIndex(x => x.f < x.n);
   if (guide < 0) return `<section class="tapis plein"><div class="large centre"><h1>Séance terminée</h1><p class="chapo">Bien joué. Bois, mange, récupère.</p><a class="bouton grandb" href="#jour">Retour</a></div></section>`;
   const { x, e, n, f } = L[guide], E = EX[x.ex], s = duree(x.dose), fini = f >= n, m = /^\d+ x (\d+)$/.exec(x.dose), suivant = L[guide + 1];
-  const but = m ? `${m[1]} répétitions` : s ? (s >= 60 ? s / 60 + ' min' : s + ' secondes') : direDose(x.dose), repos = chrono?.type === 'repos';
+  const but = m ? `${m[1]} répétitions` : s ? (s >= 60 ? s / 60 + ' min' : s + ' secondes') : direDose(x.dose), pret = chrono?.type === 'pret', repos = chrono?.type === 'repos' || pret;
   return `<section class="tapis plein"><div class="large guide"><div class="haut"><a class="retour" href="#jour">Quitter</a><span>${e ? 'Échauffement' : 'Exercice'} ${guide + 1} sur ${L.length}</span></div>
     <div class="jauge" aria-hidden="true"><i style="width:${L.reduce((a, y) => a + y.f, 0) / L.reduce((a, y) => a + y.n, 0) * 100}%"></i></div>
     <div class="duo"><div class="grand">${animation(E.fig, E.n)}</div><div>
-    <h1>${repos ? 'Repos' : E.n}</h1>
-    ${chrono ? `<p id="gros" role="timer">${temps(reste())}</p>${chrono.demi ? `<p id="cote" class="chapo">${reste() > chrono.demi ? 'Premier côté' : 'Change de côté'}</p>` : ''}${repos ? `<p class="chapo">Ensuite : ${E.n.toLowerCase()}, série ${f + 1} sur ${n}</p>` : ''}
-      <button id="passer" class="bouton grandb" data-a="passer">${repos ? 'Passer le repos' : 'Arrêter'}</button>`
-    : `<p class="but">${but}${x.note ? `<small>${x.note}</small>` : ''}</p>${n > 1 ? `<p class="chapo">${fini ? 'Fait' : `Série ${f + 1} sur ${n}`}</p>` : ''}
-      ${fini ? '' : s ? `<button id="lancer" class="bouton grandb" data-a="lancer">Démarrer</button><button id="valider" class="lien" data-a="valider">C’est déjà fait</button>` : `<button id="valider" class="bouton grandb" data-a="valider">${n > 1 ? 'Série terminée' : 'C’est fait'}</button>`}`}
+    <h1>${pret ? 'Prépare-toi' : repos ? 'Repos' : E.n}</h1>
+    ${chrono ? `<p id="gros" role="timer">${temps(reste())}</p>${chrono.demi ? `<p id="cote" class="chapo">${reste() > chrono.demi ? 'Premier côté' : 'Change de côté'}</p>` : ''}${repos ? `<p class="chapo">Ensuite : ${E.n.toLowerCase()}, ${direSerie(x.dose, f, n).toLowerCase()}</p>` : blocs(x.dose) ? `<p class="chapo">${direSerie(x.dose, f, n)}</p>` : ''}
+      <button id="passer" class="bouton grandb" data-a="passer">${pret ? 'Commencer tout de suite' : repos ? 'Passer le repos' : 'Arrêter'}</button>`
+    : `<p class="but">${but}${x.note ? `<small>${x.note}</small>` : ''}</p>${n > 1 ? `<p class="chapo">${fini ? 'Fait' : direSerie(x.dose, f, n)}</p>` : ''}
+      ${fini ? '' : s ? `<button id="lancer" class="bouton grandb" data-a="lancer">Démarrer</button><button id="valider" class="lien" data-a="${blocs(x.dose) ? 'blocfait' : 'valider'}">${blocs(x.dose)?.n > 1 ? 'Ce bloc est déjà fait' : 'C’est déjà fait'}</button>` : `<button id="valider" class="bouton grandb" data-a="valider">${n > 1 ? 'Série terminée' : 'C’est fait'}</button>`}`}
     <div class="actions">${guide ? '<button id="g-av" class="lien" data-a="etape" data-n="-1">Précédent</button>' : ''}${suivant ? `<button id="g-ap" class="lien" data-a="etape" data-n="1">Exercice suivant</button>` : fini ? '<button id="g-fin" class="lien" data-a="finir">Terminer</button>' : ''}</div></div></div></div></section>
     <div class="large corps"><h2>Comment faire</h2><ol class="etapes">${E.how.map(t => `<li>${t}</li>`).join('')}</ol><p><b>À éviter.</b> ${E.err}</p>${E.genou ? `<p><b>Genoux.</b> ${E.genou}</p>` : ''}</div>`;
 }
-function valider() {
+function valider(bloc) { // bloc : coche d'un coup la fin du bloc en cours
   const L = etapes(jour), c = L[guide]; if (!c) return;
-  const f = c.f + 1; (S.faits[jour] ??= {})[c.k] = Math.min(c.n, f); chrono = null; garder();
-  if (f < c.n) { if (c.x.repos) lancerChrono('repos', c.x.repos); return; }
+  const b = blocs(c.x.dose), f = bloc && b ? (Math.floor(c.f / b.par) + 1) * b.par : c.f + 1; (S.faits[jour] ??= {})[c.k] = Math.min(c.n, f); chrono = null; garder();
+  if (f < c.n) { const p = b && f % b.par === 0 ? PAUSE_BLOC : c.x.repos; if (p) lancerChrono('repos', p); return; }
   const i = L.findIndex((x, i) => i > guide && x.f < x.n); guide = i < 0 ? null : i; // null : reprend un exercice sauté, ou termine
 }
 function lancerChrono(type, s, demi = 0) {
@@ -149,7 +155,10 @@ function battre() {
   const r = reste(), g = $('#gros'); if (g) g.textContent = temps(r);
   if (chrono.demi && r <= chrono.demi && !chrono.sonne) { chrono.sonne = true; bip(); if ($('#cote')) $('#cote').textContent = 'Change de côté'; }
   if (r) return;
-  bip(); if (chrono.type === 'effort') valider(); else chrono = null;
+  bip(); const c = etapes(jour)[guide], b = c && blocs(c.x.dose);
+  if (chrono.type === 'effort') valider();
+  else if (b && (chrono.type === 'pret' || c.f % b.par)) lancerChrono('effort', b.s); // dans un bloc, tout s'enchaîne sans toucher l'écran
+  else chrono = null;
   dessiner();
 }
 setInterval(battre, 250);
@@ -234,8 +243,8 @@ const ACT = {
   jour: b => { jour = plus(jour, +b.dataset.n); saisieA = null; }, auj: () => { jour = auj(); saisieA = null; },
   aller: b => { jour = b.dataset.d; saisieA = null; },
   cocher: b => { const { k, n } = b.dataset, f = S.faits[jour] ??= {}; if (f[k] >= +n) delete f[k]; else f[k] = +n; if (!Object.keys(f).length) delete S.faits[jour]; garder(); },
-  valider: () => { try { son ??= new AudioContext(); son.resume(); } catch {} valider(); }, passer: () => { chrono = null; }, etape: b => { guide += +b.dataset.n; chrono = null; }, finir: () => { guide = null; },
-  lancer: () => { const { x } = etapes(jour)[guide], s = duree(x.dose), c = deuxCotes(x); lancerChrono('effort', c ? 2 * s : s, c ? s : 0); },
+  valider: () => { try { son ??= new AudioContext(); son.resume(); } catch {} valider(); }, blocfait: () => valider(true), passer: () => { const c = etapes(jour)[guide], b = c && blocs(c.x.dose); if (b && chrono?.type !== 'effort' && (chrono?.type === 'pret' || c.f % b.par)) lancerChrono('effort', b.s); else chrono = null; }, etape: b => { guide += +b.dataset.n; chrono = null; }, finir: () => { guide = null; },
+  lancer: () => { const { x } = etapes(jour)[guide], s = duree(x.dose), c = deuxCotes(x); if (blocs(x.dose)) lancerChrono('pret', 10); else lancerChrono('effort', c ? 2 * s : s, c ? s : 0); },
   onglet: b => { onglet = b.dataset.o; },
   portion: b => { const k = b.dataset.k; portions[k] = Math.max(1, Math.min(12, (portions[k] || RE[k]?.base || 1) + +b.dataset.n)); },
   changer: b => { const { d, c } = b.dataset, m = menuDu(d).find(x => x.k === c), l = Object.keys(RE).filter(k => RE[k].c === m.c && RE[k].f === RE[m.base].f), n = l[(l.indexOf(m.id) + 1) % l.length]; if (n === m.base) delete S.menu[d + '/' + c]; else S.menu[d + '/' + c] = n; garder(); },

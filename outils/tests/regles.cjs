@@ -1,7 +1,7 @@
 // Vérifie les règles d'adaptation : node outils/tests/regles.cjs
 const fs=require('fs'),L=f=>fs.readFileSync(__dirname+'/../../src/'+f,'utf8');
 const app=L('app.js').split('/* ---------- Vues')[0];
-const T=new Function('localStorage',L('data.js')+L('adapte.js')+app+`;return{seance,prevu,plus,nettoyer,semaine,EX,series,typeDe,lireTexte,set:x=>{S=nettoyer(x)}}`)({getItem:()=>null,setItem(){}});
+const T=new Function('localStorage',L('data.js')+L('adapte.js')+app+`;return{duree,seance,prevu,plus,nettoyer,semaine,EX,series,typeDe,lireTexte,set:x=>{S=nettoyer(x)}}`)({getItem:()=>null,setItem(){}});
 let ko=0;const ok=(t,v)=>{if(!v)ko++;console.log(v?'ok   ':'ECHEC',t)};
 const voir=d=>{const q=T.seance(d);console.log(`  ${d} S${T.semaine(d)} | ${q.t} | ${q.s}\n    ${q.l.map(x=>x.ex+' '+x.dose).join(', ')}\n    > ${q.raisons.join(' / ')}`);return q};
 const a=(o)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k+'/x1',v]));
@@ -18,7 +18,7 @@ T.set({choix:{'2026-12-24':'prevu'}});ok('séance quand même',voir('2026-12-24'
 // 3. cours manqué, chaque jour, chaque bloc
 for(const [w,d0] of [[1,'2027-01-11'],[5,'2027-02-08'],[8,'2027-03-01'],[9,'2027-03-08']])for(let i=0;i<4;i++){const d=T.plus(d0,i);T.set({choix:{[d]:'absent'}});const q=voir(d);ok('manqué',w==9?!q.soir:q.soir&&q.l.length>=3);
  const ks=q.l.map(x=>x.i+x.ex);ok('lignes uniques et existantes',new Set(ks).size==ks.length&&q.l.every(x=>T.EX[x.ex]));
- if(w!=9)ok('index prévus gardés',T.prevu(d).l.every(x=>q.l.some(y=>y.i==x.i&&y.ex==x.ex)))}
+ if(w!=9)ok('index prévus gardés',T.prevu(d).l.every(x=>q.l.some(y=>y.i==x.i&&y.ex==x.ex.replace('uchikomi-duo','uchikomi'))))}
 // 4. samedi vers dimanche
 T.set({choix:{'2027-01-16':'absent'}});ok('samedi vidé',voir('2027-01-16').l.length==0);ok('dimanche',voir('2027-01-17').l.length>5);T.set({choix:{'2027-03-06':'absent'}});voir('2027-03-06');ok('S8 pas reporté',voir('2027-03-07').l.length==0);
 // 5. fatigue
@@ -37,4 +37,7 @@ const s=T.nettoyer({activites:{'2027-01-01/a':'course,999,2','2027-01-01/b':'con
 // 8. saisie libre
 for(const [t,k] of [['je suis allé courir','course'],['Course','course'],['cours de boxe','boxe'],['footing','course'],['Five entre potes','foot'],['cours de jiu-jitsu','jj'],['escalade','autre'],['VTT','velo'],['judo','jj'],['course à pied','course']])ok(t+' = '+T.typeDe(t),T.typeDe(t)==k);
 ok('texte complet',JSON.stringify(T.lireTexte('couru 20 min, 5 min vite 5 min lent'))=='{"min":"20","vite":"5","lent":"5"}');ok('1 h 30',T.lireTexte('foot 1h30').min=='90');
+// 9. uchikomi du jeudi : blocs de 10 x 20 s
+T.set({});for(const [d,n] of [['2027-01-14',1],['2027-01-21',2],['2027-02-04',2],['2027-02-25',2],['2027-03-04',1]]){const x=T.seance(d).l.find(x=>x.ex=='uchikomi-duo');ok('uchikomi '+d,x&&T.series(x.dose)==10*n&&T.duree(x.dose)==20&&x.repos==10)}
+T.set({activites:a({'2027-01-20':'course,60,3'})});ok('uchikomi allégé : un bloc',voir('2027-01-21').l[0].dose=='1 bloc de 10 x 20 s');T.set({});
 console.log('ECHECS',ko);
