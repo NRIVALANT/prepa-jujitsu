@@ -6,9 +6,9 @@ import numpy as np
 from PIL import Image
 R=os.environ.get('DOSSIERS','/home/user/r3d2/pret').split(':')
 # position montrée dans les listes : instant du geste, en part de la durée
-FIXE=dict(squatChaise=.55,leverVite=.03,squatLent=.45,fente=.45,pont=.45,pontVite=.25,pompe=.45,tirage=.42,tirageVite=.25,gainage=0,lateral=.5,hanches=.3,genouElas=.45,jambeCote=.45,kickLent=.45,fenteBasse=.5,papillon=.5,epaules=.45,shadow=.2,combo=.29,uchikomi=.45,saut=.2,corde=0,montees=.33,pompeVite=.28)
+FIXE=dict(squatChaise=.55,leverVite=.03,squatLent=.6,fente=.45,pont=.45,pontVite=.25,pompe=.45,tirage=.42,tirageVite=.2,gainage=0,lateral=.5,hanches=.3,genouElas=.45,jambeCote=.45,kickLent=.49,fenteBasse=.5,papillon=.5,epaules=.45,shadow=.2,combo=.29,uchikomi=.45,saut=.2,corde=0,montees=.33,pompeVite=.235)
 # variantes : mêmes images, autre rythme. (geste d'origine, [(jusqu'à l'instant en s, vitesse)])
-VAR=dict(squatLent=('squatLent',[(2.35,.75),(99,.8)]),leverVite=('lever',[(1.4,1.9),(1.9,.8),(3.65,.85),(99,.6)]),pontVite=('pontNu',[(99,1.)]),tirageVite=('tirage',[(.95,2.4),(1.55,2.),(2.9,.9),(99,.6)]))
+VAR=dict(leverVite=('lever',[(99,1.)]),pontVite=('pontNu',[(99,1.)]),tirageVite=('tirage',[(1.05,2.6),(1.75,1.6),(99,1.)]))
 def encoder(fs,ms,sortie):
     """chaque image garde sa durée exacte"""
     with tempfile.NamedTemporaryFile('w',suffix='.txt',delete=False) as l:

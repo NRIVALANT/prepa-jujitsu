@@ -51,7 +51,7 @@ def combo(ips=30):
     # entrée de projection, animée à la main, fondue dans la garde captée avant et après
     pas=G.mel(s0,u1,.6,yaw=36,fR=(.18,-.12,.13),fpR=22,tR=18);m=G.mel(u1,u2,.5,yaw=140,hip=(.27,0,.77),fL=(.27,.0,.12),fpL=14,tL=12)
     r1=G.mel(u1,u2,.55,yaw=138,hip=(.26,0,.79),fL=(.26,.0,.12),fpL=14,tL=12);r2=G.mel(s0,u1,.5,yaw=34,fR=(.12,-.12,.125),fpR=18,tR=14)
-    e,_=G.joue([(0,s0),(.2,s0),(.42,pas),(.6,u1),(.8,m),(1.0,u2),(1.36,P(u2,hip=(.41,0,.69),pitch=33)),(1.64,r1),(1.88,u1),(2.12,r2),(2.42,s0),(2.75,s0)],[(1.0,0),(.36,1),(1.39,0)],ret=.45,equil=.6,souffle=.6,ips=ips)
+    e,_=G.joue([(0,s0),(.2,s0),(.42,pas),(.6,u1),(.8,m),(1.0,u2),(1.36,P(u2,hip=(.40,0,.775),pitch=43,bend=18,head=-12)),(1.64,r1),(1.88,u1),(2.12,r2),(2.42,s0),(2.75,s0)],[(1.0,0),(.36,1),(1.39,0)],ret=.45,equil=.6,souffle=.6,ips=ips)
     o=C.colle(o,[C.vers(p) for p in e],9,tourner=False)
     # boucle : la fin rejoint la garde de départ
     q=o[-9:];d=(q[4]['fL']+q[4]['fR'])/2-(A_[4]['fL']+A_[4]['fR'])/2;d[2]=0;n=len(o)

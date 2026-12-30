@@ -4,7 +4,7 @@ import sys,os,shutil
 from scene import *
 from mouv import *
 from drap import prepare_drap,avance
-TENUE={'papillon':(1.,.75),'hanches':(.3,.1),'kickLent':(.3,.1),'fenteBasse':(.25,.15)}
+TENUE={'lever':(.8,.5),'squatChaise':(.8,.5),'squatLent':(.8,.5),'papillon':(1.,.75),'hanches':(.3,.1),'kickLent':(.3,.1),'fenteBasse':(.25,.15)}
 def ecart(X,T):
     """distance signée au corps (négative : dans le corps)"""
     from scipy.spatial import cKDTree
