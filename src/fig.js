@@ -2,8 +2,8 @@
 // Chaque mouvement est une courte vidéo en boucle (IMG.v), et deux positions fixes (IMG.fx = [départ, geste]).
 // La position de départ s'affiche en attendant la vidéo, et reste seule si l'appareil ne peut pas la lire.
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
-const fixe = (cle, i, alt) => `<span class="cadre"><img class="mvt" src="${IMG.fx[cle][i]}" width="480" height="360" alt="${alt}"></span>`;
-const animation = (cle, alt) => `<div class="anim" role="img" aria-label="${alt}" data-anim="${cle}"><img src="${IMG.fx[cle][calme.matches ? 1 : 0]}" width="640" height="480" alt=""></div>`;
+const fixe = (cle, i, alt) => !cle ? '<span class="cadre vide"></span>' : `<span class="cadre"><img class="mvt" src="${IMG.fx[cle][i]}" width="480" height="360" alt="${alt}"></span>`;
+const animation = (cle, alt) => !cle ? '' : `<div class="anim" role="img" aria-label="${alt}" data-anim="${cle}"><img src="${IMG.fx[cle][calme.matches ? 1 : 0]}" width="640" height="480" alt=""></div>`;
 let film = null; // la vidéo en cours : { u, v }, gardée d'un affichage à l'autre pour ne pas repartir de zéro
 async function charger(u) {
   // lue en entier d'abord : une vidéo servie par la copie hors connexion ne peut pas être lue par morceaux

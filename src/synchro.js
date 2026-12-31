@@ -2,7 +2,7 @@
    Chaque information du suivi est une entrée [valeur, date de modification]. La plus récente gagne,
    donc deux appareils modifiés hors connexion se complètent au lieu de s'écraser. */
 {
-  const CLE_S = 'prepa-jujitsu-synchro', NOMS = ['faits', 'genou', 'poids', 'menu', 'achats', 'sac', 'activites', 'choix'];
+  const CLE_S = 'prepa-jujitsu-synchro', NOMS = ['faits', 'genou', 'poids', 'menu', 'achats', 'sac', 'activites', 'choix', 'reglages', 'tests', 'charges'];
   let O = { v: {}, p: {} }, etat = 'inconnu', message = '', attente = 0, encours = false, encore = false, aRedessiner = false;
   const premier = (() => { try { const x = JSON.parse(localStorage.getItem(CLE_S)); if (x?.v && x?.p) { O = x; return false; } } catch {} return true; })();
   const ecrire = () => { try { localStorage.setItem(CLE_S, JSON.stringify(O)); } catch {} };
@@ -38,7 +38,7 @@
     if (encours) { encore = true; return; }
     encours = true;
     try {
-      const envoi = Object.fromEntries(Object.keys(O.p).map(k => [k, O.v[k]])), r = await appel({ action: 'synchro', v: 3, entrees: envoi }), avant = etat;
+      const envoi = Object.fromEntries(Object.keys(O.p).map(k => [k, O.v[k]])), r = await appel({ action: 'synchro', v: 4, entrees: envoi }), avant = etat;
       if (r.code === 200) {
         for (const [k, e] of Object.entries(envoi)) if (O.v[k][1] === e[1]) delete O.p[k];
         let change = false;

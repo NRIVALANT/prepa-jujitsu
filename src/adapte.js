@@ -22,10 +22,10 @@ const cochees = d => Object.keys(S.faits[d] || {}).length > 0;
 
 // Sport prévu chaque jour : type d'activité, charge habituelle, nom, conseil quand la veille a été grosse
 const HABITUEL = {
-  1: ['foot', 540, 'le foot', 'Au foot, joue à un rythme modéré.', 'du foot', 90, 'Foot'], 2: ['foot', 420, 'le five', 'Au five, joue à un rythme modéré.', 'du five', 60, 'Five'],
+  1: ['foot', 540, 'le foot', 'Au foot, joue à un rythme modéré.', 'du foot', 90, 'Foot'],
   3: ['boxe', 450, 'la boxe', 'À la boxe, reste technique, sans sparring dur.', 'de la boxe', 75, 'Boxe'], 4: ['jj', 630, 'le jiu-jitsu', 'Au jiu-jitsu, travaille la technique plutôt que le combat dur.', 'du jiu-jitsu', 90, 'Jiu-jitsu'],
 };
-const aSport = d => semaine(d) > 0 && d < JOUR_J && js(d) in HABITUEL && !(semaine(d) === 9 && js(d) < 3); // ni foot ni five la dernière semaine
+const aSport = d => semaine(d) > 0 && d < JOUR_J && js(d) in HABITUEL && !(semaine(d) === 9 && js(d) < 3); // pas de foot la dernière semaine
 const absent = d => S.choix[d] === 'absent';
 
 // Fatigue venue des activités en plus du programme : 0 rien, 1 un peu, 2 beaucoup
@@ -40,46 +40,50 @@ function surcharge(d) {
   }
   return { n: c >= 300 ? 2 : c >= 150 ? 1 : 0, jambes: jambes > c / 2, l };
 }
-const deJambes = ex => EX[ex].g === 'Jambes' || ['chaise-explosif', 'petits-sauts', 'pont-rapide', 'corde'].includes(ex);
+const deJambes = ex => EX[ex].g === 'Jambes' || ['sauts', 'corde', 'combat'].includes(ex);
 // Réduit le nombre de séries, ou la durée quand il n'y a qu'un bloc
 function moins(dose, f) {
-  const b = blocs(dose); if (b) return b.n > 1 ? `${Math.max(1, Math.floor(b.n * f))} bloc de ${b.par} x ${b.s} s` : `1 bloc de ${Math.max(1, Math.round(b.par * f))} x ${b.s} s`;
+  const b = blocs(dose);
+  if (b) { const n = Math.max(1, Math.floor(b.n * f)), par = b.n > 1 || !b.s ? b.par : Math.max(1, Math.round(b.par * f)); return `${n} ${b.mot}${n > 1 ? 's' : ''} de ${par} ${b.s ? `x ${b.s} s` : 'exercices'}`; }
   const n = +dose.match(/^\d+/)[0], m = Math.max(1, Math.round(n * f));
   return dose.replace(/^\d+/, m).replace(/^1 rounds/, '1 round');
 }
 function alleger(l, s) {
-  const f = x => EX[x.ex].g === 'Hanches' || EX[x.ex].g === 'Mobilité' ? 1 : s.n === 2 ? (s.jambes && deJambes(x.ex) ? .5 : .7) : s.jambes ? (deJambes(x.ex) ? .67 : 1) : .75;
+  const f = x => x.ex === 'test' || EX[x.ex].g === 'Hanches' || EX[x.ex].g === 'Mobilité' ? 1 : s.n === 2 ? (s.jambes && deJambes(x.ex) ? .5 : .7) : s.jambes ? (deJambes(x.ex) ? .67 : 1) : .75;
   return l.map(x => { const k = f(x); return k < 1 ? { ...x, dose: moins(x.dose, k) } : x; });
 }
 const direAllege = s => s.n === 2 ? (s.jambes ? 'la séance est nettement plus courte, surtout pour les jambes' : 'la séance est nettement plus courte') : s.jambes ? 'les exercices de jambes ont moins de séries' : 'la séance a un peu moins de séries';
 
 // Séance à faire le soir quand le cours a été manqué : doses pour les blocs force, explosivité, vitesse
 const RATTRAPAGE = {
-  1: [['shadow', ['4 x 2 min', '5 x 2 min', '6 x 2 min'], 'accélère sur les 30 dernières secondes'], ['gainage', ['3 x 30 s', '3 x 40 s', '3 x 30 s']], ['kick-lent', ['2 x 5', '2 x 5', '2 x 5'], 'par jambe'], ['papillon', ['2 x 30 s', '2 x 30 s', '2 x 30 s']]],
-  2: [['shadow', ['4 x 2 min', '5 x 2 min', '6 x 2 min'], 'par accélérations courtes, comme au five'], ['gainage', ['2 x 30 s', '3 x 30 s', '2 x 30 s']], ['papillon', ['2 x 30 s', '2 x 30 s', '2 x 30 s']]],
-  3: [['shadow', ['5 x 2 min', '5 x 3 min', '5 x 3 min'], 'un thème par round : direct, déplacement, contre'], ['pompes', ['2 x 8', '2 x 10', '2 x 8']], ['gainage-lateral', ['2 x 30 s', '2 x 30 s', '2 x 30 s'], 'par côté']],
+  1: [['shadow', ['4 x 2 min', '5 x 2 min', '6 x 2 min'], 'accélère sur les 30 dernières secondes'], ['gainage', ['3 x 30 s', '3 x 40 s', '3 x 30 s']]],
+  3: [['shadow', ['5 x 2 min', '5 x 3 min', '5 x 3 min'], 'un thème par round : direct, déplacement, contre'], ['gainage-lateral', ['2 x 30 s', '2 x 30 s', '2 x 30 s'], 'par côté']],
   4: [['pieds-poings', ['3 rounds de 2 min', '4 rounds de 2 min', '3 rounds de 3 min'], 'à vide, avec une entrée à la fin de chaque enchaînement'], ['pont-fessier', ['2 x 12', '3 x 12', '2 x 12']], ['gainage', ['3 x 30 s', '3 x 40 s', '2 x 30 s']], ['papillon', ['2 x 30 s', '2 x 30 s', '2 x 30 s']]],
 };
-const echauffement = () => ECHAUF.map(([ex, dose, note], i) => ({ ex, dose, note, repos: 0, i }));
-const minutes = q => Math.max(10, Math.round((q.l.reduce((s, x) => s + series(x.dose) * ((duree(x.dose) || 40) + Math.min(x.repos, 90)) + ((blocs(x.dose)?.n || 1) - 1) * PAUSE_BLOC, 0) / 60 + (q.ech ? 8 : 0)) / 5) * 5);
+const echauffement = () => ECHAUF.map((x, i) => ({ ...ligne(x), i }));
+const minutes = q => { // durée d'une série, avec les deux côtés, puis les repos
+  const une = x => EX[x.ex].phases ? phases(x).reduce((s, p) => s + p.s, 0) : (duree(x.dose) || 40) * (deuxCotes(x) ? 2 : 1);
+  return Math.max(5, Math.round([...(q.ech || []), ...q.l].reduce((s, x) => { const b = blocs(x.dose); return s + series(x.dose) * (une(x) + x.repos) + (b ? (b.n - 1) * (x.pause || 0) : 0) + (x.apres || 0); }, 0) / 300) * 5);
+};
 
 const seanceNotee = d => cochees(d) || activites(d).some(a => ACTIV[a.type][2] && a.min >= 15);
-// Avant le 11 janvier : une séance légère le mardi et le samedi, avec un jour de repos entre deux efforts
+// Avant le 11 janvier : haut du corps le mardi, jambes le samedi, avec un jour de repos entre deux efforts
 function adapterReprise(d, r) {
   const jours = [2, 6], l = lundi(d), faite = activites(d)[0], n = Array.from({ length: 7 }, (_, i) => plus(l, i)).filter(x => x !== d && seanceNotee(x)).length;
   const repos = s => ({ t: 'Repos', s, l: [] });
-  if (cochees(d)) return legere();
+  if (cochees(d)) return legere(d);
   if (absent(d)) return repos('Ta séance passe à demain.');
   if (seanceNotee(d)) return { t: titreA(faite), s: 'C’est noté : ça compte comme une séance. Demain, repos.', l: [] };
   const veille = plus(d, -1), prevue = jours.includes(js(d)), reportee = jours.includes(js(veille)) && !seanceNotee(veille) && (absent(veille) || seanceNotee(plus(d, -2)));
   if (!prevue && !reportee) return repos('Rien à faire aujourd’hui.');
   if (n >= 2) { r.push('Tu as déjà fait tes deux séances de la semaine.'); return repos('Rien à faire aujourd’hui.'); }
   if (seanceNotee(veille)) { r.push('Tu t’es entraîné hier : la séance passe à demain.'); return repos('Laisse ton corps récupérer.'); }
-  return legere();
+  return legere(d);
 }
-function legere() {
-  const q = { l: REPRISE.map(([ex, dose, note], i) => ({ ex, dose, note, repos: ['Hanches', 'Mobilité'].includes(EX[ex].g) ? 0 : 60, i })), ech: echauffement() };
-  return { ...q, t: `Séance légère, ${minutes(q)} min`, s: 'Pour te remettre en route avant le 11 janvier.' };
+function legere(d) {
+  const j = [1, 2, 3].includes(js(d)) ? 2 : 6, p = PLAN[j], neuf = d >= DEPART;
+  const q = { l: (neuf ? APPRENDRE[j] : REPRISE).map((x, i) => ({ ...ligne(x), i })), ech: neuf ? p.ech.map((x, i) => ({ ...ligne(x), i })) : echauffement() };
+  return neuf ? { ...q, t: `${j === 6 ? 'Jambes' : p.nom}, ${minutes(q)} min`, mot: p.mot, s: 'Pour apprendre les gestes avant le 11 janvier.', conseil: `Charge légère, geste propre.${j === 6 ? ' Note le poids du sac pendant la séance.' : barre() ? ' Note tes tractions pendant la séance.' : ''}` } : { ...q, t: `Séance légère, ${minutes(q)} min`, s: 'Pour te remettre en route.' };
 }
 
 function seance(d) {
@@ -87,11 +91,15 @@ function seance(d) {
   let q = prevu(d);
   const rendre = x => ({ ...x, raisons: r, force });
   if (q.jourJ || w > 9 || d > JOUR_J) return rendre(q);
-  if (w === 0) return rendre(force ? legere() : adapterReprise(d, r));
+  if (w === 0) return rendre(force ? legere(d) : adapterReprise(d, r));
   if (force) return rendre(q);
 
   // Séance du samedi reportée au dimanche
   if (j === 6 && absent(d)) return rendre({ t: 'Repos', s: w >= 8 ? 'À une semaine des France, on ne rattrape pas : garde ta fraîcheur.' : 'Ta séance passe à demain.', l: [] });
+  // Celle du mardi passe au vendredi, avec les hanches
+  if (j === 2 && absent(d)) return rendre({ t: 'Repos', s: w >= 8 ? 'On allège avant les France : rien à rattraper.' : 'Ta séance passe à vendredi.', l: [] });
+  if (j === 5 && absent(d)) return rendre({ t: 'Repos', s: 'Rien à faire aujourd’hui.', l: [] });
+  if (j === 5 && w < 8 && absent(plus(d, -3))) { const m = prevu(plus(d, -3)); q = { ...m, s: 'La séance de mardi, reportée à aujourd’hui, puis les hanches.', l: [...m.l, ...q.l] }; }
   if (j === 0 && w < 8 && absent(plus(d, -1))) q = { ...prevu(plus(d, -1)), s: 'La séance de samedi, reportée à aujourd’hui.' };
 
   // Cours manqué : une séance à la maison le soir même
@@ -102,7 +110,9 @@ function seance(d) {
     let plusL = RATTRAPAGE[j].map(([ex, dose, note], i) => ({ ex, dose: w === 8 ? moins(dose[b], .5) : dose[b], note: note || '', repos: EX[ex].g === 'Hanches' ? 0 : 60, i: 20 + i }));
     const chezToi = q.l.map(x => x.ex === 'uchikomi-duo' ? { ...x, ex: 'uchikomi', note: 'à l’élastique' } : x);
     if (cardio) plusL = plusL.filter(x => !['shadow', 'pieds-poings'].includes(x.ex) || S.faits[d]?.['s' + x.i + '-' + x.ex]);
-    q = { l: [...plusL.filter(x => !q.l.some(y => y.ex === x.ex)), ...chezToi].sort((a, c) => (EX[a.ex].g === 'Hanches') - (EX[c.ex].g === 'Hanches')), ech: cardio ? null : echauffement(), soir: true };
+    plusL = plusL.filter(x => !q.l.some(y => y.ex === x.ex));
+    // Mercredi, les coups de pied rapides passent en premier ; sinon les hanches se font à la fin
+    q = { l: j === 3 ? [...chezToi, ...plusL] : [...plusL, ...chezToi].sort((a, c) => (EX[a.ex].g === 'Hanches') - (EX[c.ex].g === 'Hanches')), ech: cardio ? null : echauffement(), soir: true };
   }
 
   // Activités en plus : le jour même, puis le lendemain
@@ -121,7 +131,7 @@ function seance(d) {
   if (parti && w < 9) { q.t = cardio ? titreA(cardio) : `Séance du soir, ${minutes(q)} min`; q.s = `À la place ${HABITUEL[j][4]}.` + (cardio ? ' Quelques exercices pour compléter.' : ' À faire chez toi.'); }
   else if (sport && !parti) q.t = titreA(sport);
   else if ((j === 5 || j === 0) && !q.l.length && duJour.length) { q.t = titreA(duJour[0]); q.s = 'C’est noté.'; }
-  else if (q.ech && !parti) q.t = `Prépa physique, ${minutes(q)} min`;
+  else if (q.nom && !parti) q.t = `${q.nom}, ${minutes(q)} min`;
   return rendre(q);
 }
 // Un mot par jour, pour la bande de la semaine
@@ -130,8 +140,8 @@ function court(d) {
   const q = seance(d), a = activites(d);
   if (d > JOUR_J) return 'Repos';
   if (absent(d) && aSport(d)) return a.length ? ACTIV[a[0].type][4] : q.l.length ? 'Séance' : 'Repos';
-  if (aSport(d)) return { 1: 'Foot', 2: 'Five', 3: 'Boxe', 4: 'Jiu' }[js(d)];
-  return q.l.length ? 'Séance' : a.length ? ACTIV[a[0].type][4] : 'Repos';
+  if (aSport(d)) return { 1: 'Foot', 3: 'Boxe', 4: 'Jiu' }[js(d)];
+  return q.l.length ? q.mot || 'Séance' : a.length ? ACTIV[a[0].type][4] : 'Repos';
 }
 
 /* ---------- Activité du jour : saisie libre ---------- */
