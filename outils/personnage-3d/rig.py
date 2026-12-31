@@ -41,7 +41,7 @@ def ik(a,c,l1,l2,pole):
 BASE=dict(hip=A(0,0,.96),yaw=0.,pitch=0.,roll=0.,bend=0.,head=0.,twist=0.,
   hL=A(.02,.30,.93),hR=A(.02,-.30,.93),eL=A(-1,.35,0),eR=A(-1,-.35,0),
   foll=0.,hdL=A(0,0,0),hdR=A(0,0,0),pnL=A(0,0,0),pnR=A(0,0,0),curl=.35,
-  fL=A(0,.12,.1),fR=A(0,-.12,.1),kL=A(1,.12,0),kR=A(1,-.12,0),fpL=0.,fpR=0.,tL=0.,tR=0.,rel=0.,fyL=0.,fyR=0.)
+  fL=A(0,.12,.1),fR=A(0,-.12,.1),kL=A(1,.12,0),kR=A(1,-.12,0),fpL=0.,fpR=0.,tL=0.,tR=0.,plR=0.,hyaw=0.,rel=0.,fyL=0.,fyR=0.)
 def P(b=None,**k):
     d={x:(v.copy() if isinstance(v,np.ndarray) else v) for x,v in (b or BASE).items()}
     for a,v in k.items():d[a]=np.array(v,float) if isinstance(v,(tuple,list)) else (v if isinstance(v,np.ndarray) else float(v))
@@ -65,8 +65,8 @@ def solve(p):
     for n_,k in enumerate(['spine05','spine04','spine03','spine02','spine01']):
         cur=moy(Rp,C_['buste'],(n_+1)/5) if C_ else cur@rot(Z,p['twist']*r/5)@rot(Y,p['bend']*r/5);setb(k,cur)
     RT=cur
-    for n_,k in enumerate(['neck01','neck02','neck03']):cur=moy(RT,C_['tete'],(n_+1)/4) if C_ else cur@rot(Y,p['head']*r/4);setb(k,cur)
-    setb('head',C_['tete'] if C_ else cur@rot(Y,p['head']*r/4))
+    for n_,k in enumerate(['neck01','neck02','neck03']):cur=moy(RT,C_['tete'],(n_+1)/4) if C_ else cur@rot(Z,p.get('hyaw',0)*r/4)@rot(Y,p['head']*r/4);setb(k,cur)
+    setb('head',C_['tete'] if C_ else cur@rot(Z,p.get('hyaw',0)*r/4)@rot(Y,p['head']*r/4))
     ax=Rw
     for s in 'LR':
         sg=S1[s];h=p['h'+s]
@@ -109,6 +109,7 @@ def solve(p):
         for k in ('lowerleg01.','lowerleg02.'):setb(k+s,Rs)
         Rft=Rw@rot(Z,(p['fy'+s])*r)@rot(Y,p['fp'+s]*r);wf=abs(p['foll']) if (p['foll']>0 or s=='R') else 0
         if wf>.001:U_,_s,V_=np.linalg.svd(Rft*(1-wf)+Rs*wf);Rft=U_@V_
+        if s=='R' and p.get('plR'):Rft=Rft@rot(Y,p['plR']*r) # pointe de pied tendue
         if C_:Rft=C_['pied'+s]
         setb('foot.'+s,Rft)
         for t in range(1,6):

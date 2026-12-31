@@ -1,7 +1,7 @@
 // Vérifie les règles d'adaptation : node outils/tests/regles.cjs
 const fs=require('fs'),L=f=>fs.readFileSync(__dirname+'/../../src/'+f,'utf8');
 const app=L('app.js').split('/* ---------- Vues')[0];
-const T=new Function('localStorage',L('data.js')+L('adapte.js')+app+`;return{duree,minutes,phases,barre,seance,prevu,plus,nettoyer,semaine,EX,series,typeDe,lireTexte,set:x=>{S=nettoyer(x)}}`)({getItem:()=>null,setItem(){}});
+const T=new Function('localStorage',L('data.js')+L('adapte.js')+app+`;return{duree,minutes,phases,seance,prevu,plus,nettoyer,semaine,EX,series,typeDe,lireTexte,set:x=>{S=nettoyer(x)}}`)({getItem:()=>null,setItem(){}});
 let ko=0;const ok=(t,v)=>{if(!v)ko++;console.log(v?'ok   ':'ECHEC',t)};
 const voir=d=>{const q=T.seance(d);console.log(`  ${d} S${T.semaine(d)} | ${q.t} | ${q.s}\n    ${q.l.map(x=>x.ex+' '+x.dose).join(', ')}\n    > ${q.raisons.join(' / ')}`);return q};
 const a=(o)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k+'/x1',v]));
@@ -43,10 +43,10 @@ T.set({});for(const [d,n] of [['2027-01-14',1],['2027-01-21',2],['2027-02-04',2]
 T.set({activites:a({'2027-01-20':'course,60,3'})});ok('uchikomi allégé : un bloc',voir('2027-01-21').l[0].dose=='1 bloc de 10 x 20 s');T.set({});
 // 10. nouveau programme : doses de chaque semaine, barre, tests
 T.set({});for(const d of ['2027-01-12','2027-01-19','2027-02-02','2027-02-09','2027-02-23','2027-03-02','2027-01-16','2027-01-23','2027-02-06','2027-02-13','2027-02-27','2027-03-06','2027-01-13','2027-01-11','2027-01-15','2027-03-08','2027-03-09','2027-03-11']){const q=voir(d);console.log('    calcul',T.minutes(q),'min');ok('exercices connus',q.l.concat(q.ech||[]).every(x=>T.EX[x.ex]&&x.dose&&T.series(x.dose)>0))}
-ok('sans barre : tirage lourd',T.seance('2027-01-12').l[0].ex=='tirage-lourd');T.set({reglages:{barre:'oui'}});ok('avec barre : tractions',T.seance('2027-01-12').l[0].ex=='tractions');
+ok('sans barre : tirage lourd',T.seance('2027-01-12').l[0].ex=='tirage-lourd');
 ok('tests aux trois dates',['2027-01-16','2027-02-06','2027-02-27'].every(d=>T.seance(d).l[0].ex=='test')&&T.seance('2027-01-23').l[0].ex!='test');
 const c=T.seance('2027-02-13').l.find(x=>x.ex=='combat');ok('cardio : 4 combats, 25 s, 3 min',T.series(c.dose)==20&&c.repos==25&&c.pause==180&&T.phases(c).reduce((s,p)=>s+p.s,0)==30);
 ok('contraste : 4 tours, 3 min',T.series('4 tours de 4 exercices')==16&&T.seance('2027-02-13').l[0].pause==180);
 T.set({activites:a({'2027-02-12':'course,60,3'})});voir('2027-02-13');
-ok('réglages gardés',(()=>{const s=T.nettoyer({reglages:{barre:'<b>'},tests:{'2027-01-16/saut':210,'x':3},charges:{'2027-01-02/bulgare':8,'2027-01-02/<':4}});return !s.reglages.barre&&Object.keys(s.tests).length==1&&Object.keys(s.charges).length==1})());
+ok('réglages gardés',(()=>{const s=T.nettoyer({tests:{'2027-01-16/saut':210,'x':3},charges:{'2027-01-02/bulgare':8,'2027-01-02/<':4}});return Object.keys(s.tests).length==1&&Object.keys(s.charges).length==1})());
 console.log('ECHECS',ko);

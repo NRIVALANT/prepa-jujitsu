@@ -108,7 +108,7 @@ def ceinture():
     R_=np.maximum(g1(g1(R_,2.5,axis=1,mode='wrap'),1.,axis=0,mode='nearest'),0)+np.array([.0075,.009,.0095,.0095,.0095,.009,.0065])[:,None]
     P_=np.array([(.02+R_[i,j]*np.cos(th[j]),R_[i,j]*np.sin(th[j]),zz[i]) for i in range(7) for j in range(n)]);d,k=cKDTree(CORPS['P']).query(P_,8);w=1/(d+.01);w/=w.sum(1,keepdims=True)
     W_=(CORPS['W'][k]*w[...,None]).sum(1);F_=np.array([(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(6) for j in range(n)]);return dict(P=P_,W=W_,F=F_,UV=np.stack([P_[F_][:,:,1]*1.3+P_[F_][:,:,0],P_[F_][:,:,2]],-1),hide=set())
-PIECES={'ceint':ceinture(),'peau':peau,'haut':haut,'cuis':cuis,'bas':bas,'yeux':proxy('eye'),'sourcils':proxy('proxies/eyebrows/eyebrow001'),'cils':proxy('proxies/eyelashes/eyelashes01'),'cheveux':proxy(os.environ.get('CHEV','proxies/hair/short02'))}
+PIECES={'ceint':ceinture(),'peau':peau,'haut':haut,'cuis':cuis,'bas':bas,'yeux':proxy('eye'),'sourcils':proxy('proxies/eyebrows/eyebrow001'),'cils':proxy('proxies/eyelashes/eyelashes01'),'cheveux':proxy(os.environ.get('CHEV','proxies/hair/short01'))}
 # ---------- matières ----------
 def base(n,rough=.6,c='#808080'):
     m=bpy.data.materials.new(n);m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=rough;b.inputs['Base Color'].default_value=lin(c);return m,t,b
@@ -120,8 +120,8 @@ def bruit(t,sc,det=3,coord='UV'):
     c=t.nodes.new('ShaderNodeTexCoord');n=t.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=sc;n.inputs['Detail'].default_value=det;t.links.new(c.outputs[coord],n.inputs['Vector']);return n
 def m_peau():
     m,t,b=base('peau',.48);L=t.links.new
-    i=img(t,A_+'skins/young_caucasian_male2.jpg');h=t.nodes.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=float(os.environ.get('SAT',1.12));h.inputs['Value'].default_value=float(os.environ.get('VAL',.80));h.inputs['Hue'].default_value=.503;L(i.outputs[0],h.inputs['Color']);L(h.outputs[0],b.inputs['Base Color'])
-    b.inputs['Subsurface Weight'].default_value=.22;b.inputs['Subsurface Radius'].default_value=(1,.35,.18);b.inputs['Subsurface Scale'].default_value=.012;b.inputs['Specular IOR Level'].default_value=.42
+    i=img(t,A_+'skins/young_caucasian_male2.jpg');h=t.nodes.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=float(os.environ.get('SAT',1.06));h.inputs['Value'].default_value=float(os.environ.get('VAL',.80));h.inputs['Hue'].default_value=.503;i2=img(t,A_+'skins/peau2.png');L(i2.outputs[0],h.inputs['Color']);L(h.outputs[0],b.inputs['Base Color']) # teinte égalisée ; l'originale sert au relief
+    b.inputs['Subsurface Weight'].default_value=.22;b.inputs['Subsurface Radius'].default_value=(1,.35,.18);b.inputs['Subsurface Scale'].default_value=.008;b.inputs['Specular IOR Level'].default_value=.42
     n=bruit(t,420,4);bw=t.nodes.new('ShaderNodeRGBToBW');L(i.outputs[0],bw.inputs[0])
     b1=t.nodes.new('ShaderNodeBump');b1.inputs['Strength'].default_value=.35;b1.inputs['Distance'].default_value=.006;L(bw.outputs[0],b1.inputs['Height'])
     b2=t.nodes.new('ShaderNodeBump');b2.inputs['Strength'].default_value=.10;b2.inputs['Distance'].default_value=.0015;L(n.outputs[0],b2.inputs['Height']);L(b1.outputs[0],b2.inputs['Normal']);L(b2.outputs[0],b.inputs['Normal']);return m
@@ -132,11 +132,11 @@ def m_tissu(n,c,c2,rough=.85,plis=1.):
     g=bruit(t,14,4);mx=t.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs['A'].default_value=lin(c);mx.inputs['B'].default_value=lin(c2);L(g.outputs[0],mx.inputs['Factor']);L([o for o in mx.outputs if o.type=='RGBA'][0],b.inputs['Base Color'])
     b.inputs['Sheen Weight'].default_value=.25;b.inputs['Sheen Roughness'].default_value=.4;return m
 def m_lycra(n,c,c2):
-    m,t,b=base(n,.62);L=t.links.new
+    m,t,b=base(n,.78);L=t.links.new
     g=bruit(t,9,3);mx=t.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs['A'].default_value=lin(c);mx.inputs['B'].default_value=lin(c2);L(g.outputs[0],mx.inputs['Factor']);L([o for o in mx.outputs if o.type=='RGBA'][0],b.inputs['Base Color'])
     # plis fins en travers du buste, trame du tissu
     tc=t.nodes.new('ShaderNodeTexCoord');mp=t.nodes.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=(5,16,1);mp.inputs['Rotation'].default_value=(0,0,.35);L(tc.outputs['UV'],mp.inputs['Vector']);n1=t.nodes.new('ShaderNodeTexNoise');n1.inputs['Scale'].default_value=2.2;n1.inputs['Detail'].default_value=3;n1.inputs['Distortion'].default_value=1.2;L(mp.outputs[0],n1.inputs['Vector'])
-    b1=t.nodes.new('ShaderNodeBump');b1.inputs['Strength'].default_value=.32;b1.inputs['Distance'].default_value=.022;L(n1.outputs[0],b1.inputs['Height'])
+    b1=t.nodes.new('ShaderNodeBump');b1.inputs['Strength'].default_value=.18;b1.inputs['Distance'].default_value=.012;L(n1.outputs[0],b1.inputs['Height'])
     w=bruit(t,900,2);b2=t.nodes.new('ShaderNodeBump');b2.inputs['Strength'].default_value=.2;b2.inputs['Distance'].default_value=.001;L(w.outputs[0],b2.inputs['Height']);L(b1.outputs[0],b2.inputs['Normal']);L(b2.outputs[0],b.inputs['Normal'])
     b.inputs['Sheen Weight'].default_value=.3;b.inputs['Sheen Roughness'].default_value=.35;return m
 def m_alpha(n,p,rough,val=1.,sat=1.,al=1.):
@@ -144,6 +144,11 @@ def m_alpha(n,p,rough,val=1.,sat=1.,al=1.):
     k=t.nodes.new('ShaderNodeMath');k.operation='MULTIPLY';k.use_clamp=True;k.inputs[1].default_value=al;L(i.outputs[1],k.inputs[0]);L(k.outputs[0],b.inputs['Alpha']);b.inputs['Specular IOR Level'].default_value=.35
     bw=t.nodes.new('ShaderNodeRGBToBW');L(i.outputs[0],bw.inputs[0]);b1=t.nodes.new('ShaderNodeBump');b1.inputs['Strength'].default_value=.5;b1.inputs['Distance'].default_value=.004;L(bw.outputs[0],b1.inputs['Height']);L(b1.outputs[0],b.inputs['Normal']);return m
 def m_uni(n,c,rough):return base(n,rough,c)[0]
+def bruns(m):
+    """cheveux : la texture ne donne que les reflets, la teinte est un brun franc"""
+    t=m.node_tree;b=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED');im=next(n for n in t.nodes if n.type=='TEX_IMAGE');bw=t.nodes.new('ShaderNodeRGBToBW');r=t.nodes.new('ShaderNodeValToRGB')
+    r.color_ramp.elements[0].color=lin('#1c100a');r.color_ramp.elements[1].color=lin('#8a5f3f');r.color_ramp.elements[1].position=.32
+    t.links.new(im.outputs[0],bw.inputs[0]);t.links.new(bw.outputs[0],r.inputs[0]);t.links.new(r.outputs[0],b.inputs['Base Color']);return m
 class Studio:
     def __init__(s,w=800,h=600,spp=24,drap=False):
         bpy.ops.wm.read_factory_settings(use_empty=True);sc=s.sc=bpy.context.scene
@@ -153,8 +158,9 @@ class Studio:
         sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA';sc.render.image_settings.compression=5;sc.render.film_transparent=True
         wd=bpy.data.worlds.new('w');sc.world=wd;wd.use_nodes=True;bg=wd.node_tree.nodes['Background'];bg.inputs[0].default_value=(.93,.96,1,1);bg.inputs[1].default_value=.5
         s.m={'ceint':m_tissu('ceint','#1b2030','#141823',.75,.3),'peau':m_peau(),'haut':m_lycra('haut','#2f4a80','#28406f'),'cuis':m_lycra('cuis','#191d2b','#12151f'),'bas':m_tissu('bas','#191d2b','#12151f',.8,.9),
-          'yeux':m_alpha('yeux',A_+'textures/eye_brown.png',.08),'sourcils':m_alpha('sourcils',A_+'proxies/eyebrows/eyebrow001.webp',.7,.6,1),'cils':m_alpha('cils',A_+'proxies/eyelashes/eyelashes01.webp',.7,.4),'cheveux':m_alpha('cheveux',A_+os.environ.get('CHEV','proxies/hair/short02')+'.webp',.5,.55,.9,1.25),
+          'yeux':m_alpha('yeux',A_+'textures/eye_brown.png',.08),'sourcils':m_alpha('sourcils',A_+'proxies/eyebrows/eyebrow001.webp',.7,.6,1),'cils':m_alpha('cils',A_+'proxies/eyelashes/eyelashes01.webp',.7,.4),'cheveux':m_alpha('cheveux',A_+os.environ.get('CHEV','proxies/hair/short01')+'.webp',.6,1.5,.95,1.25),
           'bois':m_uni('bois','#8a6f55',.55),'noir':m_uni('noir','#1d1f26',.5),'ela':m_uni('ela','#a8332f',.45),'mur':m_uni('mur','#5a6275',.8)}
+        bruns(s.m['cheveux'])
         g=bpy.data.meshes.new('sol');g.from_pydata([(-9,-9,0),(9,-9,0),(9,9,0),(-9,9,0)],[],[(0,1,2,3)]);s.sol=bpy.data.objects.new('sol',g);sc.collection.objects.link(s.sol);s.sol.is_shadow_catcher=True
         def area(loc,size,e,look=(0,0,.8),col=(1,1,1)):
             l=bpy.data.lights.new('a','AREA');l.energy=e;l.size=size;l.color=col;o=bpy.data.objects.new('a',l);sc.collection.objects.link(o);o.location=loc;s.look(o,look)

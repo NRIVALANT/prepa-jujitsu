@@ -67,7 +67,8 @@ def rapide(k):
 RAP=('shadow','combo','uchikomi','saut','corde','montees','pompeVite')
 N=dict(squatChaise=(34,2.2),lever=(30,1.6),squatLent=(36,2.6),fente=(34,1.5),pont=(26,1.5),pontNu=(26,1.),pompe=(28,1.6),tirage=(28,1.5),gainage=(12,1.5),lateral=(26,1.1),hanches=(38,2.4),genouElas=(28,1.9),jambeCote=(28,1.9),kickLent=(36,3.2),fenteBasse=(24,1.8),papillon=(24,1.8),epaules=(36,2.6))
 def images(k):
-    import capture,main as fait_main,modele
+    import capture,main as fait_main,modele,nouveaux
+    if k in nouveaux.NOUV:return nouveaux.NOUV[k]()
     if k in modele.MODELE and not os.environ.get('ANCIEN'):return modele.MODELE[k]()
     if k in fait_main.MAIN and not os.environ.get('ANCIEN'):return fait_main.MAIN[k]()
     import gestes,rapides

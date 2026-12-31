@@ -143,9 +143,9 @@ def hanches():
     return G.joue([(0,s),(.95,a_),(1.95,b_),(2.95,c_),(3.65,d),(4.1,s),(4.4,s)],[(4.1,0),(.3,1)],ret=.6,equil=1.1,figes=('hL',))
 def genouElas():
     a_,b_=SE('genouElas',0),SE('genouElas',1);a_=P(a_,hip=(0,.01,.93),hdR=(.15,.02,-1),curl=.5);b_=P(b_,hip=(.0,.025,.93),pitch=1,fR=(.33,-.12,.545),fpR=-4,hR=(.20,-.27,1.10),eR=(-1,-.3,-.4),hdR=(.8,.1,.5),curl=.6)
-    m=G.mel(a_,b_,.5,fR=(.10,-.12,.28),fpR=16);return G.aller(a_,b_,.95,.75,1.7,.35,(.5,m),(.5,m),ret=.6,figes=('hL',))
+    m=G.mel(a_,b_,.5,fR=(.10,-.12,.28),fpR=16);return G.aller(a_,b_,1.,1.,3.,.35,(.5,m),(.5,m),ret=.6,figes=('hL',))
 def jambeCote():
-    a_,b_=SE('jambeCote',0),SE('jambeCote',1);return G.aller(a_,P(b_,fR=(-.71,-.02,.40),roll=-6,hip=(.035,0,.928)),.95,.65,1.7,.35,ret=.45,figes=('hL',))
+    a_,b_=SE('jambeCote',0),SE('jambeCote',1);return G.aller(a_,P(b_,fR=(-.71,-.02,.40),roll=-6,hip=(.035,0,.928)),1.,3.,2.,.35,ret=.45,figes=('hL',))
 def kickLent():
     """coup de pied latéral : genou armé haut, le pied d'appui pivote talon vers la cible, puis la jambe s'étend"""
     a_,b_,c_=(SE('kickLent',i) for i in range(3));b_=P(b_,fR=(-.27,-.24,.74),kR=(.5,-1,1.),fyL=22,hip=(.02,0,.925));c_=P(c_,fyL=48,fR=(-.88,-.05,1.0),roll=-32,hip=(.03,0,.925))

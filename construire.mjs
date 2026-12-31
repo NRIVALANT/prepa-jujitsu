@@ -13,7 +13,7 @@ const dossier = process.env.VIDEOS || 'videos', video = {};
 for (const f of readdirSync(dossier).sort()) video[f.split('.')[0]] = poser(f, readFileSync(`${dossier}/${f}`));
 const IMG = {
   v: video,
-  fx: Object.fromEntries(Object.keys(video).map(k => [k, [image[`fx-${k}-0`], image[`fx-${k}-1`]]])),
+  fx: Object.fromEntries(Object.keys(video).map(k => [k, [image[`fx-${k}-0`], image[`fx-${k}-1`], image[`fx-${k}-2`]]])),
   ph: Object.fromEntries(Object.keys(image).filter(k => k.startsWith('ph-')).map(k => [k.slice(3), image[k]])),
 };
 const police = poser('hanken-grotesk.woff2', readFileSync('polices/hanken-grotesk.woff2'));

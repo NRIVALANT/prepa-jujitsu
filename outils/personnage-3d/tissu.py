@@ -4,7 +4,7 @@ import sys,os,shutil
 from scene import *
 from mouv import *
 from drap import prepare_drap,avance
-TENUE={'lever':(.8,.5),'squatChaise':(.8,.5),'squatLent':(.8,.5),'papillon':(1.,.75),'hanches':(.3,.1),'kickLent':(.3,.1),'fenteBasse':(.25,.15)}
+TENUE={'auSol':(.6,.35),'lever':(.8,.5),'squatChaise':(.8,.5),'squatLent':(.8,.5),'papillon':(1.,.75),'hanches':(.3,.1),'kickLent':(.3,.1),'fenteBasse':(.25,.15)}
 def ecart(X,T):
     """distance signée au corps (négative : dans le corps)"""
     from scipy.spatial import cKDTree
@@ -13,8 +13,8 @@ def ecart(X,T):
     n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9;d,i=cKDTree(C_).query(X);return ((X-C_[i])*n[i]).sum(1),C_[i],n[i]
 def simuler(key,ten=None,sp=None):
     import main as fm,gestes as gl,rig
-    if key in fm.MAIN or key in gl.LENTS or key in ('uchikomi','pompeVite','corde','combo'):rig.SOLIDE.append(1)
-    ps,ms=images(key);sol=[solve(p)[0] for p in ps];n=len(sol);m=min(12,n//2);cor=3 if key=='corde' else 1
+    if key in fm.MAIN or key in gl.LENTS or key in ('uchikomi','pompeVite','corde','combo','bulgare','souleve','pontUne','sautLongueur','tirageLourd','tirageUn','pompeElas','poingElas','gainageSac','kickElas','kickVite','ecart','accel','cercles','auSol'):rig.SOLIDE.append(1)
+    ps,ms=images(key);sol=[solve(p)[0] for p in ps];n=len(sol);m=0 if key=='sautLongueur' else min(12,n//2);cor=3 if key=='corde' else 1
     S=Studio(64,48,1,drap=True);DR=f'/tmp/dr_{key}_{os.getpid()}';L=sol*cor+sol[:m]
     f=prepare_drap(S,L,DR,1000/np.median(ms),sous_pas=sp or (3 if key in RAP else 2),tenue=ten or TENUE.get(key,(.5,.14) if key in RAP else (.3,.12)))
     o,p=S.ob['bas'];

@@ -62,8 +62,9 @@ const RATTRAPAGE = {
 };
 const echauffement = () => ECHAUF.map((x, i) => ({ ...ligne(x), i }));
 const minutes = q => { // durée d'une série, avec les deux côtés, puis les repos
-  const une = x => EX[x.ex].phases ? phases(x).reduce((s, p) => s + p.s, 0) : (duree(x.dose) || 40) * (deuxCotes(x) ? 2 : 1);
-  return Math.max(5, Math.round([...(q.ech || []), ...q.l].reduce((s, x) => { const b = blocs(x.dose); return s + series(x.dose) * (une(x) + x.repos) + (b ? (b.n - 1) * (x.pause || 0) : 0) + (x.apres || 0); }, 0) / 300) * 5);
+  const une = x => x.ex === 'test' ? 420 : blocs(x.dose)?.mot === 'tour' ? 27 : duree(x.dose) ? phases(x).reduce((s, p) => s + p.s, 0) : repetitions(x) * (RYTHME[x.ex]?.[0] || 3) * (deuxCotes(x) ? 2 : 1) + (deuxCotes(x) ? 12 : 0);
+  const l = [...(q.ech || []), ...q.l], fin = l.length - 1;
+  return Math.max(5, Math.round(l.reduce((s, x, i) => { const n = series(x.dose); for (let f = 1; f <= n; f++) s += une(x) + pauseApres(x, f, i === fin); return s; }, 0) / 300) * 5);
 };
 
 const seanceNotee = d => cochees(d) || activites(d).some(a => ACTIV[a.type][2] && a.min >= 15);
@@ -83,7 +84,7 @@ function adapterReprise(d, r) {
 function legere(d) {
   const j = [1, 2, 3].includes(js(d)) ? 2 : 6, p = PLAN[j], neuf = d >= DEPART;
   const q = { l: (neuf ? APPRENDRE[j] : REPRISE).map((x, i) => ({ ...ligne(x), i })), ech: neuf ? p.ech.map((x, i) => ({ ...ligne(x), i })) : echauffement() };
-  return neuf ? { ...q, t: `${j === 6 ? 'Jambes' : p.nom}, ${minutes(q)} min`, mot: p.mot, s: 'Pour apprendre les gestes avant le 11 janvier.', conseil: `Charge légère, geste propre.${j === 6 ? ' Note le poids du sac pendant la séance.' : barre() ? ' Note tes tractions pendant la séance.' : ''}` } : { ...q, t: `Séance légère, ${minutes(q)} min`, s: 'Pour te remettre en route.' };
+  return neuf ? { ...q, t: `${j === 6 ? 'Jambes' : p.nom}, ${minutes(q)} min`, mot: p.mot, s: 'Pour apprendre les gestes avant le 11 janvier.', conseil: `Charge légère, geste propre.${j === 6 ? ' Note le poids du sac pendant la séance.' : ''}` } : { ...q, t: `Séance légère, ${minutes(q)} min`, s: 'Pour te remettre en route.' };
 }
 
 function seance(d) {

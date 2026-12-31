@@ -64,7 +64,7 @@ def au_sol(r):
     for p in ps:
         u=(p['hip'][2]-bas)/(haut-bas)
         def q(x):return P(p,pitch=p['pitch']+x[0]*20,head=p['head']+x[1]*20,hip=p['hip']+A(0,0,x[2]*.05*(1-u)**2))
-        def e(x):h=hauteurs(q(x));return [(h[0]-.006)*100,(h[1]-.006)*60,(h[2]-.008)*100*(1-u)**4,x[2]*.3*u,x[1]*.15]
+        def e(x):h=hauteurs(q(x));return [(h[0]-.006)*100,(h[1]-.006)*60,(h[2]-.008)*100*(1-u)**4,x[2]*.3*u,x[1]*.15,x[0]*.6]
         x0=least_squares(e,x0,diff_step=.02,max_nfev=12).x;sol.append(x0)
     n=len(ps);X=np.array(sol)
     for _ in range(2):X=(np.roll(X,1,0)+2*X+np.roll(X,-1,0))/4

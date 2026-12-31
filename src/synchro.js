@@ -2,7 +2,7 @@
    Chaque information du suivi est une entrée [valeur, date de modification]. La plus récente gagne,
    donc deux appareils modifiés hors connexion se complètent au lieu de s'écraser. */
 {
-  const CLE_S = 'prepa-jujitsu-synchro', NOMS = ['faits', 'genou', 'poids', 'menu', 'achats', 'sac', 'activites', 'choix', 'reglages', 'tests', 'charges'];
+  const CLE_S = 'prepa-jujitsu-synchro', NOMS = ['faits', 'genou', 'poids', 'menu', 'achats', 'sac', 'activites', 'choix', 'tests', 'charges'];
   let O = { v: {}, p: {} }, etat = 'inconnu', message = '', attente = 0, encours = false, encore = false, aRedessiner = false;
   const premier = (() => { try { const x = JSON.parse(localStorage.getItem(CLE_S)); if (x?.v && x?.p) { O = x; return false; } } catch {} return true; })();
   const ecrire = () => { try { localStorage.setItem(CLE_S, JSON.stringify(O)); } catch {} };

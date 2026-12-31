@@ -18,7 +18,7 @@ def dojo(S,chaise=False):
     for o in [o for o in sc.collection.objects if o.type=='LIGHT']:bpy.data.objects.remove(o,do_unlink=True)
     bg=sc.world.node_tree.nodes['Background'];bg.inputs[0].default_value=(.55,.68,1,1);bg.inputs[1].default_value=.06
     sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=.15
-    S.m.update(tat=_tatami('tat','#8d8f72','#6f7459'),tat2=_tatami('tat2','#7f8468','#656b52'),bord=base('bord',.8,'#1b2438')[0],boisf=_bois('boisf','#3a2618','#1f130b'),boisc=_bois('boisc','#8a5f3c','#5d3c22'),bois=_bois('boism','#7d5636','#53361f'),papier=_lum('papier','#ffdcae',.95),mur=S.m['mur'],ela=S.m['ela'])
+    S.m.update(tat=_tatami('tat','#8d8f72','#6f7459'),tat2=_tatami('tat2','#7f8468','#656b52'),bord=base('bord',.8,'#1b2438')[0],boisf=_bois('boisf','#3a2618','#1f130b'),boisc=_bois('boisc','#8a5f3c','#5d3c22'),bois=_bois('boism','#7d5636','#53361f'),papier=_lum('papier','#ffdcae',.62),mur=S.m['mur'],ela=S.m['ela'])
     b=S.m['ela'].node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=lin('#c4211f');b.inputs['Roughness'].default_value=.42
     # tatamis d'un mètre sur deux, joints décalés, liserés bleus
     for i in range(-3,5):
@@ -40,5 +40,5 @@ def dojo(S,chaise=False):
     area((-2.8,2.4,2.6),.7,230,(0,0,1.1),(.62,.78,1),1.8)       # contre-jour froid, détache la silhouette
     area((2.4,2.6,2.4),.6,90,(0,0,1.1),(1,.82,.62),1.4)         # liseré chaud
     area((-3.0,-3.0,1.4),2.4,24,(0,0,.9),(.75,.85,1))           # débouchage doux
-def optique(S,cible,f=2.2):
+def optique(S,cible,f=1.3):
     d=S.cam.data;d.dof.use_dof=True;d.dof.focus_distance=float(np.linalg.norm(np.array(S.cam.location)-np.array(cible)));d.dof.aperture_fstop=f

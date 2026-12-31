@@ -15,7 +15,7 @@ const EX = {
     how: ['Passe la boucle sous ton pied d’appui et sur le dessus de l’autre pied.', 'Une main sur le mur, monte le genou à hauteur de hanche, pied relevé.', 'Marque 1 seconde en haut, puis redescends en 3 secondes. Finis une jambe avant de changer.'],
     err: 'Le buste part en arrière pour aider. Reste grand, ventre serré, et prends un élastique plus léger.' },
   'jambe-cote': { n: 'Jambe tendue levée sur le côté', g: 'Hanches', fig: 'jambeCote', mat: 'Mur ou poteau',
-    how: ['Debout, une main sur le mur, jambe tendue.', 'Lève la jambe sur le côté, aussi haut que tu peux sans pencher le buste.', 'Tiens 3 secondes en haut, puis redescends lentement. L’animation montre le geste avec un élastique, qui n’est pas nécessaire ici.'],
+    how: ['Debout, une main sur le mur, jambe tendue.', 'Lève la jambe sur le côté, aussi haut que tu peux sans pencher le buste.', 'Tiens 3 secondes en haut, puis redescends lentement.'],
     err: 'Pencher le corps pour monter plus haut.' },
   'kick-lent': { n: 'Coup de pied latéral lent', g: 'Hanches', fig: 'kickLent', mat: 'Mur ou poteau pour l’équilibre', a: 'Genou armé haut sur le côté', b: 'Jambe tendue, tenue 2 secondes',
     how: ['Une main sur le mur, arme le genou haut sur le côté.', 'Tends la jambe lentement et tiens 2 secondes, à la hauteur que tu contrôles.', 'Reviens genou armé avant de reposer le pied. Finis une jambe avant de changer.'],
@@ -35,7 +35,7 @@ const EX = {
   'pompes-explosives': { n: 'Pompes explosives', g: 'Explosivité', fig: 'pompeVite', mat: 'Sans matériel', a: 'Poitrine proche du sol', b: 'Les mains se décollent',
     how: ['Descends normalement.', 'Repousse le sol le plus vite possible, jusqu’à décoller les mains si tu y arrives.', 'Réception coudes souples, replace-toi, puis repars.'],
     err: 'Continuer quand la vitesse baisse. Arrête la série à ce moment-là.' },
-  'tirage': { n: 'Tirage à l’élastique', g: 'Haut du corps', fig: 'tirage', mat: 'Élastique, ancrage solide', a: 'Bras tendus vers l’ancrage', b: 'Mains aux côtes, omoplates serrées',
+  'tirage': { n: 'Tirage à l’élastique', g: 'Haut du corps', fig: 'tirage', mat: 'Élastique bleu, ancrage solide', a: 'Bras tendus vers l’ancrage', b: 'Mains aux côtes, omoplates serrées',
     how: ['Accroche l’élastique à hauteur de poitrine et recule jusqu’à le tendre.', 'Tire les coudes vers l’arrière, près du corps.', 'Serre les omoplates une seconde, puis reviens lentement.'],
     err: 'Le buste se penche en arrière pour tricher. Rapproche-toi de l’ancrage.' },
   'tirage-rapide': { n: 'Tirage rapide à l’élastique', g: 'Explosivité', fig: 'tirageVite', mat: 'Élastique, ancrage solide', a: 'Bras tendus vers l’ancrage', b: 'Tirage sec, comme une saisie',
@@ -74,123 +74,138 @@ const EX = {
   'mob-epaules': { n: 'Mobilité des épaules', g: 'Mobilité', fig: 'epaules', mat: 'Élastique léger', a: 'Élastique tenu bras devant', b: 'Bras tendus au-dessus de la tête',
     how: ['Tiens l’élastique mains très écartées.', 'Monte les bras tendus au-dessus de la tête, lentement.', 'Redescends devant. 10 répétitions sans douleur.'], err: 'Cambrer le dos pour monter plus haut.' },
   'uchikomi-duo': { n: 'Uchikomi avec partenaire', g: 'Combat', fig: 'uchikomi', mat: 'Un partenaire, ou les élastiques à prises bien ancrés', a: 'Saisie prise, genoux souples', b: 'Entrée de projection, genoux fléchis',
-    how: ['Prends ta saisie et enchaîne les entrées à fond pendant 20 secondes. L’animation montre l’entrée avec l’élastique.', 'Au bip, projette ton partenaire.', 'Repose-toi 10 secondes, puis repars. Le chrono s’enchaîne tout seul.', 'S’il y a deux blocs, souffle 5 minutes entre les deux.'],
+    how: ['Prends ta saisie et enchaîne les entrées à fond pendant 20 secondes.', 'Au bip, projette ton partenaire.', 'Repose-toi 10 secondes, puis repars. Le chrono s’enchaîne tout seul.', 'S’il y a deux blocs, souffle 5 minutes entre les deux.'],
     err: 'Bâcler le déséquilibre pour aller plus vite.' },
   'sauts': { n: 'Sauts verticaux', g: 'Explosivité', fig: 'saut', mat: 'Sol souple',
     how: ['Petite flexion rapide, bras en arrière.', 'Saute le plus haut possible, en lançant les bras.', 'Réception souple, replace-toi, puis repars. Chaque saut est au maximum.'],
     err: 'Enchaîner vite avec des sauts de plus en plus bas. Mieux vaut souffler 2 secondes entre deux sauts.' },
-  'bulgare': { n: 'Squat bulgare', g: 'Jambes', mat: 'Chaise calée contre un mur, sac à dos lesté', mes: 'Poids du sac (kg)',
+  'bulgare': { n: 'Squat bulgare', g: 'Jambes', fig: 'bulgare', mat: 'Chaise calée contre un mur, sac à dos lesté', mes: 'Poids du sac (kg)',
     how: ['Sac sur le dos, sangles serrées. Pose le dessus du pied arrière sur la chaise, derrière toi.', 'Avance l’autre pied d’un grand pas, buste légèrement penché.', 'Descends en 2 secondes, jusqu’à ce que la cuisse avant soit à peu près horizontale.', 'Pousse fort dans le pied avant pour remonter. Fais une jambe, puis l’autre.'],
     err: 'Pousser avec la jambe arrière. Elle sert seulement à l’équilibre.' },
-  'souleve': { n: 'Soulevé de terre sur une jambe', g: 'Jambes', mat: 'Sac à dos lesté, tenu dans les mains', mes: 'Poids du sac (kg)',
+  'souleve': { n: 'Soulevé de terre sur une jambe', g: 'Jambes', fig: 'souleve', mat: 'Sac à dos lesté, tenu dans les mains', mes: 'Poids du sac (kg)',
     how: ['Debout sur une jambe, genou à peine plié, sac tenu à deux mains devant toi.', 'Pousse les fesses en arrière et penche le buste, dos plat. L’autre jambe part derrière, dans l’alignement du dos.', 'Descends le sac le long du tibia, jusqu’à sentir l’arrière de la cuisse s’étirer.', 'Remonte en serrant la fesse. Fais une jambe, puis l’autre.'],
     err: 'Arrondir le dos ou ouvrir le bassin sur le côté.' },
-  'pont-une-jambe': { n: 'Pont fessier sur une jambe', g: 'Jambes', fig: 'pont', mat: 'Sac à dos posé sur les hanches',
-    how: ['Allonge-toi, un pied à plat près des fesses, l’autre jambe levée. L’animation montre le geste à deux jambes.', 'Pose le sac sur tes hanches et tiens-le.', 'Pousse dans le talon et monte les hanches jusqu’à l’alignement épaule, hanche, genou.', 'Serre une seconde en haut, puis redescends. Fais une jambe, puis l’autre.'],
+  'pont-une-jambe': { n: 'Pont fessier sur une jambe', g: 'Jambes', fig: 'pontUne', mat: 'Sac à dos posé sur les hanches',
+    how: ['Allonge-toi, un pied à plat près des fesses, l’autre jambe levée dans l’alignement de la cuisse.', 'Pose le sac sur tes hanches et tiens-le.', 'Pousse dans le talon et monte les hanches jusqu’à l’alignement épaule, hanche, genou.', 'Serre une seconde en haut, puis redescends. Fais une jambe, puis l’autre.'],
     err: 'Laisser tomber la hanche du côté de la jambe levée.' },
-  'saut-sac': { n: 'Saut avec le sac', g: 'Explosivité', mat: 'Sac à dos à 5 kg',
+  'saut-sac': { n: 'Saut avec le sac', g: 'Explosivité', fig: 'sautSac', mat: 'Second sac de 5 kg, ou bouteilles d’eau dans un sac fermé',
     how: ['Serre le sac de 5 kg contre ta poitrine, avec les deux bras.', 'Petite flexion rapide, puis saute le plus haut possible.', 'Réception souple, replace-toi, puis repars.'],
     err: 'Laisser le sac bouger. Il reste collé à toi.' },
-  'saut-aide': { n: 'Saut aidé par l’élastique', g: 'Explosivité', mat: 'Élastique solidement accroché à la barre',
-    how: ['Accroche l’élastique à la barre et tiens-le à deux mains, bras levés, déjà un peu tendu.', 'Petite flexion, puis saute : l’élastique t’aide à monter plus vite que d’habitude.', 'Réception souple, replace-toi, puis repars.'],
-    err: 'Tirer avec les bras. Ce sont les jambes qui poussent.' },
-  'saut-longueur': { n: 'Saut en longueur', g: 'Explosivité', mat: 'Sol souple, 3 m libres devant toi',
+  'saut-longueur': { n: 'Saut en longueur', g: 'Explosivité', fig: 'sautLongueur', mat: 'Sol souple, 3 m libres devant toi',
     how: ['Pieds à la largeur des hanches, bras en arrière.', 'Lance les bras et saute le plus loin possible vers l’avant.', 'Réception fléchie et stable, reviens en marchant, puis repars.'],
     err: 'Perdre l’équilibre à la réception. Saute un peu moins loin, mais arrive stable.' },
-  'contraste': { n: 'Bloc contraste', g: 'Jambes', fig: 'saut', mat: 'Chaise calée, sac à dos lesté, élastique',
-    how: ['Quatre exercices à la suite, sans pause : squat bulgare lourd, saut vertical, saut avec le sac à 5 kg, puis saut aidé par l’élastique ou saut en longueur si tu n’as pas de barre.', 'Souffle 3 minutes à la fin de chaque tour.', 'Prépare le sac lourd et les 5 kg avant de commencer.'],
-    err: 'Te presser sur les sauts. Chacun est au maximum.' },
+  'contraste': { n: 'Bloc contraste', g: 'Jambes', fig: 'bulgare', mat: 'Chaise calée, sac à dos lesté, élastique',
+    how: ['Prépare le sac lourd, 5 kg à part (un second sac, ou des bouteilles d’eau dans un sac fermé), la chaise calée et 3 m libres.', '5 squats bulgares par jambe. Pose le sac, souffle 20 secondes.', '5 sauts verticaux au maximum. Souffle 20 secondes.', '5 sauts avec 5 kg serrés contre toi. Souffle 20 secondes.', '5 sauts en longueur, puis 3 minutes de repos. Si tu sautes nettement moins haut ou moins loin, arrête le bloc.'],
+        err: 'Te presser sur les sauts. Chacun est au maximum.' },
   'combat': { n: 'Cardio de combat', g: 'Cardio', fig: 'combo', mat: 'Élastique bien ancré, un peu de place au sol',
-    phases: [['Pieds-poings à vide', 15], ['Entrées de projection à l’élastique', 10], ['Au sol sur le ventre, puis debout', 5]],
-    how: ['15 secondes de pieds-poings à vide, à fond.', '10 secondes d’entrées de projection à l’élastique.', '5 secondes pour te jeter au sol sur le ventre et te relever.', 'Marche 25 secondes, puis recommence. Cinq efforts font un combat. Le chrono enchaîne tout et bipe à chaque changement.'],
-    err: 'Partir trop vite et t’écrouler. Le cinquième effort doit ressembler au premier.' },
-  'tractions': { n: 'Tractions en tenant le kimono', g: 'Haut du corps', mat: 'Barre solide, veste de kimono passée dessus', mes: 'Tractions par série',
-    how: ['Passe la veste par-dessus la barre et saisis un pan dans chaque main, comme en combat.', 'Bras tendus, serre les omoplates, puis tire la poitrine vers la barre.', 'Redescends en 2 secondes, bras tendus.', 'Moins de 5 tractions : passe l’élastique jaune sous tes pieds pour t’aider. Plus de 8 : mets le sac.'],
-    err: 'Donner des coups de reins pour monter.' },
-  'tirage-lourd': { n: 'Tirage lourd à un bras', g: 'Haut du corps', fig: 'tirage', mat: 'Élastique jaune, ancrage solide, serviette ou manche de kimono',
-    how: ['Passe une serviette ou une manche de kimono dans l’élastique jaune et saisis-la d’une main. L’animation montre le geste à deux bras.', 'Recule jusqu’à ce que l’élastique soit bien tendu.', 'Tire le coude loin derrière et tiens 2 secondes.', 'Reviens lentement. Fais un bras, puis l’autre.'],
-    err: 'Tourner le buste pour tricher. Rapproche-toi un peu de l’ancrage.' },
-  'pompes-elastique': { n: 'Pompes avec élastique', g: 'Haut du corps', fig: 'pompe', mat: 'Élastique jaune dans le dos',
-    how: ['Passe l’élastique jaune dans ton dos et coince une extrémité sous chaque main. L’animation montre le geste sans élastique.', 'Corps gainé, descends en 2 secondes, coudes à 45° du buste.', 'Repousse le sol le plus fort possible. Pour durcir, raccourcis l’élastique dans tes mains.'],
-    err: 'Le bassin s’affaisse. Détends un peu l’élastique et garde le corps droit.' },
-  'tirage-un-bras': { n: 'Tirage à un bras', g: 'Haut du corps', fig: 'tirage', mat: 'Élastique, ancrage solide',
-    how: ['Élastique accroché à hauteur de poitrine, tenu d’une main. L’animation montre le geste à deux bras.', 'Tire le coude vers l’arrière, près du corps.', 'Serre l’omoplate, puis reviens en contrôlant. Fais un bras, puis l’autre.'],
-    err: 'Laisser l’élastique te ramener. Le retour se freine.' },
-  'poing-elastique': { n: 'Coup de poing à l’élastique', g: 'Combat', mat: 'Élastique bleu, ancrage solide derrière toi',
-    how: ['Élastique bleu accroché derrière toi, à hauteur d’épaule, l’autre bout dans la main qui frappe.', 'Mets-toi en garde, dos à l’ancrage, élastique légèrement tendu.', 'Pousse dans le pied arrière, tourne le bassin, puis envoie le poing.', 'Reviens en garde. Fais un côté, puis l’autre.'],
-    err: 'Frapper avec le bras seul. La force vient du pied et du bassin.' },
-  'gainage-complet': { n: 'Gainage, trois positions', g: 'Tronc', fig: 'gainage', mat: 'Sac à dos sur le dos pour la planche',
-    phases: [['Planche, sac sur le dos', 0, 'gainage'], ['Planche latérale, premier côté', 0, 'lateral'], ['Planche latérale, second côté', 0, 'lateral']],
-    how: ['Planche sur les avant-bras, sac posé sur le dos.', 'Au bip, enlève le sac et passe en planche latérale.', 'Au bip suivant, change de côté. Une série compte les trois positions.'],
-    err: 'Bloquer la respiration ou creuser le dos.' },
-  'kick-elastique': { n: 'Coup de pied à l’élastique', g: 'Combat', mat: 'Élastique bleu à la cheville, ancrage solide derrière toi',
-    how: ['Élastique bleu à la cheville de la jambe qui frappe, l’autre bout ancré bas, derrière toi.', 'En garde, élastique légèrement tendu.', 'Envoie un coup de pied circulaire : le genou monte d’abord, le pied d’appui pivote, le bassin suit.', 'Repose le pied, reprends ta garde. Fais une jambe, puis l’autre.'],
-    err: 'Tendre trop l’élastique. Le geste doit rester rapide et propre.' },
-  'kick-vite': { n: 'Coup de pied, vitesse maximale', g: 'Combat', mat: 'Sans matériel',
+    phases: [['Pieds-poings dans le vide', 15, 'frappes'], ['Entrées à l’élastique', 10, 'uchikomi'], ['Ventre au sol, puis debout', 5, 'auSol']],
+    how: ['Avant de lancer : élastique ancré, poignées à portée de main, sol dégagé.', '15 secondes de pieds-poings dans le vide, vite, à environ 9 sur 10 : un rythme que tu peux tenir cinq fois.', '10 secondes d’entrées à l’élastique : tire, puis pivote.', '5 secondes : mains au sol, jambes jetées en arrière, ventre au sol, puis debout en garde.', 'Marche 25 secondes, souffle long. Cinq efforts font un combat.'],
+        err: 'Partir trop vite et t’écrouler. Le cinquième effort doit ressembler au premier.' },
+  'tirage-lourd': { n: 'Tirage lourd à un bras', g: 'Haut du corps', fig: 'tirageLourd', mat: 'Élastique jaune, ancrage solide, serviette',
+    how: ['Passe une serviette dans l’élastique jaune. Teste l’ancrage, à hauteur de poitrine.', 'Recule, pieds décalés, buste droit et immobile.', 'Tire le coude derrière toi en 1 seconde. Tiens 2 secondes, omoplate serrée.', 'Reviens en 2 secondes. Souffle en tirant.', 'Trop facile à 12 répétitions ? Recule d’un demi-pas. Moins de 10 ? Avance.'],
+        err: 'Tourner le buste pour tricher. Rapproche-toi un peu de l’ancrage.' },
+  'pompes-elastique': { n: 'Pompes avec élastique', g: 'Haut du corps', fig: 'pompeElas', mat: 'Élastique jaune dans le dos',
+    how: ['Passe l’élastique jaune à plat sur tes omoplates, jamais sur la nuque. Coince chaque bout sous une paume.', 'Corps droit, ventre et fesses serrés.', 'Descends en 2 secondes en inspirant, coudes à 45°.', 'Repousse le sol à fond en soufflant.', 'Si 5 pompes explosives suivent : retire l’élastique en 15 secondes, puis pars.'],
+        err: 'Le bassin s’affaisse. Détends un peu l’élastique et garde le corps droit.' },
+  'tirage-un-bras': { n: 'Tirage léger à un bras', g: 'Haut du corps', fig: 'tirageUn', mat: 'Élastique bleu, ancrage solide',
+    how: ['Élastique bleu à hauteur de poitrine, tenu d’une main. Buste droit.', 'Tire le coude près du corps en 1 seconde et serre l’omoplate 1 seconde.', 'Reviens en 2 secondes, en freinant.', 'Si la séance dit « rapide » : tire d’un coup sec, sans tenir, mais freine toujours le retour.'],
+        err: 'Laisser l’élastique te ramener. Le retour se freine.' },
+  'poing-elastique': { n: 'Coup de poing à l’élastique', g: 'Combat', fig: 'poingElas', mat: 'Élastique bleu, ancrage solide derrière toi',
+    how: ['Élastique bleu ancré derrière toi, à hauteur d’épaule. Il passe sous ton bras, son bout dans la main arrière.', 'En garde, avance jusqu’à une légère tension.', 'Pousse dans le pied arrière, tourne le bassin, puis envoie le poing. Souffle court à l’impact. Ne claque pas le coude.', 'Reviens en garde en freinant. Un coup toutes les 3 secondes.', 'Pour l’autre bras, inverse ta garde : la main qui frappe reste la main arrière.'],
+        err: 'Frapper avec le bras seul. La force vient du pied et du bassin.' },
+  'gainage-complet': { n: 'Gainage, trois positions', g: 'Tronc', fig: 'gainageSac', mat: 'Sac à dos lesté, porté sur le dos',
+    phases: [['Planche, sac sur le dos', 0, 'gainageSac'], ['Pose le sac, tourne-toi sur un côté', -10, 'lateral'], ['Planche latérale, premier côté', 0, 'lateral'], ['Change de côté', -10, 'lateral', 1], ['Planche latérale, second côté', 0, 'lateral', 1]],
+    how: ['Enfile le sac, sangles serrées. Avant-bras au sol, coudes sous les épaules.', 'Serre le ventre et les fesses. Respire sans creuser le dos.', 'Au bip, tu as 10 secondes : pose le sac et tourne-toi sur un côté, coude sous l’épaule, hanches hautes.', 'Au bip suivant, 10 secondes pour changer de côté. Les trois positions font une série.'],
+        err: 'Bloquer la respiration ou creuser le dos.' },
+  'kick-elastique': { n: 'Coup de pied à l’élastique', g: 'Combat', fig: 'kickElas', mat: 'Élastique bleu à la cheville, ancrage solide derrière toi',
+    how: ['Attache l’élastique bleu à la cheville arrière, par-dessus la chaussette. Ancrage bas, derrière toi.', 'En garde, élastique à peine tendu. Premiers coups à 70 %, hauteur de cuisse.', 'Monte le genou, pivote sur le pied d’appui, passe le bassin, puis fouette.', 'Repose le pied en contrôle : l’élastique te tire en arrière.', 'Un coup toutes les 3 secondes. Inverse ta garde pour l’autre jambe.'],
+        err: 'Tendre trop l’élastique. Le geste doit rester rapide et propre.' },
+  'kick-vite': { n: 'Coup de pied, vitesse maximale', g: 'Combat', fig: 'kickVite', mat: 'Sans matériel',
     how: ['Enlève l’élastique et attends 5 minutes, en marchant.', 'Le même coup de pied circulaire, le plus vite possible.', 'Reprends ta garde complète entre deux coups. Fais une jambe, puis l’autre.'],
     err: 'Enchaîner fatigué. Arrête la série dès que la vitesse baisse.' },
-  'ecart': { n: 'Grand écart latéral', g: 'Hanches', mat: 'Tapis',
-    how: ['Debout ou assis, écarte les jambes jusqu’à une position confortable.', 'Garde le dos long et penche-toi un peu en avant, mains au sol.', 'Respire lentement, sans à-coups.'],
-    err: 'Forcer ou rebondir. L’étirement reste confortable.' },
-  'accelerations': { n: 'Accélérations', g: 'Échauffement', mat: 'Un peu d’espace, ou sur place',
+  'ecart': { n: 'Grand écart latéral', g: 'Hanches', fig: 'ecart', mat: 'Tapis',
+    how: ['Assis au sol, écarte les jambes jusqu’à une tension supportable, genoux vers le plafond.', 'Bascule le bassin vers l’avant, dos long, mains devant toi.', 'Souffle lentement et avance un peu à chaque expiration, 30 secondes.', 'Corps chaud uniquement. Reviens en t’aidant des mains.'],
+        err: 'Forcer ou rebondir. L’étirement reste confortable.' },
+  'entrees-duo': { n: 'Entrées rapides avec partenaire', g: 'Combat', fig: 'uchikomi', mat: 'Un partenaire',
+    how: ['Prends ta vraie saisie de combat. Ton partenaire reste souple.', 'Tire, pivote, place tes hanches, puis ressors. Ne projette pas.', '10 secondes à vitesse maximale, gestes propres.', '2 minutes de repos complet. Quatre séries et tu t’arrêtes, même si tu te sens bien.'],
+    err: 'En faire plus parce que tu te sens frais. La fraîcheur, garde-la pour samedi.' },
+  'accelerations': { n: 'Accélérations', g: 'Échauffement', fig: 'accel', mat: 'Un peu d’espace, ou sur place',
     how: ['Pars doucement et accélère jusqu’à presque ta vitesse maximale.', 'Sans espace, fais-le sur place, genoux hauts.', 'Marche un peu entre deux.'], err: 'Partir à fond dès le premier pas.' },
-  'cercles-bras': { n: 'Cercles de bras', g: 'Échauffement', mat: 'Sans matériel',
+  'cercles-bras': { n: 'Cercles de bras', g: 'Échauffement', fig: 'cercles', mat: 'Sans matériel',
+    phases: [['Vers l’avant', 30], ['Vers l’arrière', 30]],
     how: ['Bras tendus, fais de grands cercles vers l’avant.', 'Change de sens à la moitié.'], err: 'Aller trop vite dès le début.' },
-  'test': { n: 'Tests du jour', g: 'Tests', mat: 'Mètre ruban, élastique, chrono',
-    how: ['Saut en longueur sans élan : mesure des orteils au talon le plus proche, garde le meilleur de 3 essais.', 'Tractions : le maximum en une série, si tu as une barre.', 'Entrées à l’élastique : compte-les pendant 30 secondes.', 'Souffle 2 à 3 minutes entre deux tests, et refais-les toujours de la même façon.'], err: 'Changer d’élastique ou de distance d’un test à l’autre : les résultats ne se comparent plus.' },
+  'test': { n: 'Tests du jour', g: 'Tests', fig: 'sautLongueur', mat: 'Mètre ruban, élastique, chrono',
+    how: ['Saut en longueur sans élan : mesure des orteils au talon le plus proche, garde le meilleur de 3 essais, avec 45 secondes entre deux essais.', 'Tirages à un bras : le maximum en une série, élastique jaune, toujours à la même distance de l’ancrage. 1 seconde pour tirer, 1 seconde pour revenir, sans tenir. Fais les deux bras et note le plus faible.', 'Entrées à l’élastique : compte-les pendant 30 secondes.', 'Souffle 3 minutes entre deux tests et avant la suite. Refais-les toujours de la même façon.'], err: 'Changer d’élastique ou de distance d’un test à l’autre : les résultats ne se comparent plus.' },
 };
+
+// Rythme : [secondes par répétition, consigne, repos avant l'exercice suivant]. RAPIDE remplace la consigne quand la séance demande de la vitesse.
+const RYTHME = {
+  'corde': [0, '', 30], 'squat-lent': [6, 'Descends en 4 s, remonte en 2 s', 30], 'fente-arriere': [3, 'Descends en 2 s, remonte en 1 s', 30], 'montees': [0, '', 30], 'accelerations': [0, '', 120], 'cercles-bras': [0, '', 15],
+  'pompes': [3, 'Descends en 2 s, pousse en 1 s', 45], 'tirage': [4, 'Tire en 1 s, tiens 1 s, reviens en 2 s', 90], 'test': [0, '', 180], 'sauts': [3, 'Un saut toutes les 3 s', 120],
+  'bulgare': [3, 'Descends en 2 s, remonte vite, 15 s pour changer de jambe', 120], 'souleve': [4, 'Descends en 3 s, remonte en 1 s', 60], 'pont-une-jambe': [4, 'Monte en 1 s, tiens 1 s, descends en 2 s', 180], 'contraste': [0, '', 180],
+  'saut-sac': [3, 'Un saut toutes les 3 s', 120], 'saut-longueur': [5, 'Un saut toutes les 5 s, le temps de revenir', 120], 'combat': [0, '', 180],
+  'tirage-lourd': [5, 'Tire en 1 s, tiens 2 s, reviens en 2 s', 150], 'pompes-elastique': [3, 'Descends en 2 s, remonte à fond', 120], 'tirage-un-bras': [4, 'Tire en 1 s, tiens 1 s, reviens en 2 s', 90],
+  'poing-elastique': [3, 'Un coup toutes les 3 s', 60], 'pompes-explosives': [3, 'Une pompe toutes les 3 s', 180], 'gainage-complet': [0, '', 60], 'genou-elastique': [5, 'Monte en 1 s, tiens 1 s, redescends en 3 s', 30],
+  'jambe-cote': [6, 'Monte en 1 s, tiens 3 s, redescends en 2 s', 30], 'fente-basse': [0, '', 15], 'papillon': [0, '', 15], 'ecart': [0, '', 60], 'kick-elastique': [3, 'Un coup toutes les 3 s', 300], 'kick-vite': [4, 'Un coup toutes les 4 s', 180],
+  'uchikomi-duo': [0, '', 180], 'pont-fessier': [4, 'Monte en 1 s, tiens 1 s, descends en 2 s', 60],
+};
+const RAPIDE = { 'tirage-un-bras': 'Tire d’un coup sec, reviens en 2 s', 'pont-une-jambe': 'Monte le plus vite possible, tiens 1 s, descends en 2 s', 'pompes-elastique': 'Descends en 2 s, remonte à fond, puis 15 s pour retirer l’élastique' };
+const AVEC_ANCRAGE = ['tirage', 'tirage-lourd', 'tirage-un-bras', 'poing-elastique', 'kick-elastique', 'uchikomi', 'combat', 'test'];
+const ANCRAGE = 'Poteau fixe, ou porte fermée à clé que tu dois pousser pour ouvrir. Ainsi, ta traction la plaque contre son cadre. Si elle s’ouvre en tirant vers toi, ne l’utilise pas. Fais un gros nœud, coince-le derrière la porte, côté gonds. Jamais une poignée ni une chaise. Tire trois fois doucement pour tester. Vérifie que l’élastique n’est pas fendu.';
 
 // Programme validé le 31 décembre 2026, recopié de l'onglet « Programme » du document de préparation.
 // Colonnes : semaine 1, semaines 2 et 3, semaine 4, semaines 5 et 6, semaine 7, semaine 8.
 const COL = [0, 0, 1, 1, 2, 3, 3, 4, 5];
-// [exercice, dose ou doses par colonne, { n: précision, r: repos (60 s sinon), p: pause entre deux blocs, a: pause après l'exercice, sans: doses sans barre }]
-const HANCHES = [['genou-elastique', '2 x 10', { n: 'par jambe, élastique bleu', r: 30 }], ['jambe-cote', '2 x 6', { n: 'par jambe, tenue 3 s', r: 30 }], ['fente-basse', '2 x 30 s', { n: 'par côté', r: 0 }], ['papillon', '2 x 30 s', { r: 0 }], ['ecart', '2 x 30 s', { r: 0 }]];
+// [exercice, dose ou doses par colonne, { n: précision, r: repos (60 s sinon), p: pause entre deux blocs, a: pause après l'exercice }]
+const HANCHES = [['genou-elastique', '2 x 10', { n: 'par jambe, élastique bleu', r: 30 }], ['jambe-cote', '2 x 6', { n: 'par jambe, tenue 3 s', r: 30 }], ['fente-basse', '2 x 30 s', { n: 'par côté', r: 10 }], ['papillon', '2 x 30 s', { r: 10 }], ['ecart', '2 x 30 s', { r: 15 }]];
 const ECHAUF_A = [['corde', '3 min', { r: 0 }], ['squat-lent', '1 x 10'], ['fente-arriere', '1 x 8', { n: 'par jambe' }], ['montees', '2 min', { r: 0 }], ['accelerations', '3 x 10 s', { r: 20 }]];
 const ECHAUF_B = [['corde', '4 min', { r: 0 }], ['cercles-bras', '1 min', { r: 0 }], ['pompes', '1 x 10', { n: 'faciles' }], ['tirage', '1 x 15', { n: 'léger' }]];
 const RESERVE = 'S’il te reste plus de 2 répétitions en réserve, ajoute 2 kg dans le sac ou tends plus l’élastique. Si c’est trop dur, baisse la charge et garde la vitesse.';
+const SACS = ['5 à 10 kg', '10 à 15 kg', '10 kg', '15 à 20 kg', '15 à 20 kg', '15 kg']; // le même sac pour toute la séance du samedi
+const LEGER = 'N’ajoute ni poids ni tension. Garde 3 répétitions en réserve et bouge vite.';
 const PLAN = {
-  1: { titre: 'Hanches, 8 min', l: HANCHES },
+  1: { titre: 'Hanches, 15 min', l: HANCHES },
   2: { nom: 'Haut du corps', mot: 'Haut', conseil: RESERVE, ech: ECHAUF_B, l: [
-    ['tractions', ['3 x 6 à 8', '4 x 6 à 8', '2 x 5', '4 x 4 à 6', '3 x 5', '2 x 5'], { r: 150, n: ['', '', '', 'avec le sac', 'avec le sac', ''], sans: [4, 5, 3, 5, 4, 3].map(n => n + ' x 10 à 12') }],
-    ['pompes-elastique', ['4 x 8', '5 x 6', '3 x 6', '4 x 5', '3 x 5', '2 x 5'], { r: 150, n: ['', 'élastique plus tendu', '', 'puis 5 pompes explosives sans élastique, à chaque série', 'puis 5 pompes explosives sans élastique, à chaque série', ''] }],
-    ['tirage-un-bras', ['3 x 10', '3 x 12', '2 x 10', '3 x 10', '2 x 10', ''], { n: ['par bras', 'par bras', 'par bras', 'par bras, tirage rapide', 'par bras, tirage rapide', ''] }],
-    ['poing-elastique', ['3 x 8', '3 x 8', '2 x 8', '4 x 6', '4 x 5', '2 x 5'], { n: ['par côté', 'par côté', 'par côté', 'par côté, vitesse maximale', 'par côté, vitesse maximale', 'par côté'] }],
-    ['gainage-complet', ['3 x 30 s', '3 x 45 s', '2 x 30 s', '3 x 45 s', '2 x 40 s', '2 x 30 s'], { n: 'dans chaque position' }]] },
+    ['tirage-lourd', ['4 x 10 à 12', '4 x 10 à 12', '3 x 10', '4 x 10 à 12', '4 x 10', '3 x 10'], { r: [120, 120, 120, 120, 120, 150], a: [120, 120, 120, 120, 120, 150], n: ['par bras', 'par bras', 'par bras', 'par bras, élastique plus tendu', 'par bras, élastique plus tendu', 'par bras'] }],
+    ['pompes-elastique', ['4 x 8', '4 x 6', '2 x 6', '3 x 5', '3 x 5', '2 x 5'], { r: [120, 120, 120, 120, 120, 150], n: ['', 'élastique plus tendu', '', 'puis 5 pompes explosives sans élastique, à chaque série', 'puis 5 pompes explosives sans élastique, à chaque série', ''] }],
+    ['tirage-un-bras', ['2 x 10', '2 x 12', '2 x 10', '2 x 10', '2 x 10', ''], { n: ['par bras', 'par bras', 'par bras', 'par bras, tirage rapide', 'par bras, tirage rapide', ''] }],
+    ['poing-elastique', ['2 x 8', '2 x 8', '2 x 8', '3 x 6', '3 x 5', '2 x 5'], { r: [60, 60, 60, 90, 90, 60], n: ['par côté', 'par côté', 'par côté', 'par côté, vitesse maximale', 'par côté, vitesse maximale', 'par côté'] }],
+    ['gainage-complet', ['2 x 30 s', '2 x 45 s', '2 x 30 s', '2 x 45 s', '2 x 40 s', '2 x 30 s'], { n: ['5 kg', '5 à 10 kg', '5 kg', '5 à 10 kg', '5 à 10 kg', '5 kg'].map(k => `dans chaque position, sac de ${k}`) }]] },
   3: { titre: 'Avant la boxe', l: [['corde', '5 min', { r: 0 }],
     ['kick-elastique', ['2 x 5', '3 x 5', '2 x 5', '3 x 5', '3 x 5', '2 x 5'], { n: 'par jambe', a: 300 }],
     ['kick-vite', ['3 x 3', '3 x 5', '2 x 3', '4 x 4', '4 x 3', '3 x 3'], { n: 'par jambe, 5 min après' }]] },
   4: { titre: 'À la fin du cours', l: [['uchikomi-duo', [1, 2, 2, 2, 2, 1].map(n => `${n} bloc${n > 1 ? 's' : ''} de 10 x 20 s`), { n: 'projection au bip', r: 10, p: 300 }]] },
-  5: { titre: 'Hanches, 8 min', mot: 'Hanches', l: HANCHES },
+  5: { titre: 'Hanches, 15 min', mot: 'Hanches', l: HANCHES },
   6: { nom: 'Jambes et cardio', mot: 'Jambes', conseil: RESERVE, ech: ECHAUF_A, l: [
-    ['sauts', ['3 x 4', '4 x 5', '3 x 4', '', '', '3 x 3'], { n: 'au maximum' }],
+    ['sauts', ['3 x 4', '4 x 5', '3 x 4', '', '', '3 x 3'], { r: 90, n: 'au maximum' }],
     ['bulgare', ['3 x 8', '4 x 8', '3 x 6', '', '', '2 x 5'], { r: 120, n: ['par jambe, sac de 5 à 10 kg', 'par jambe, sac de 10 à 15 kg', 'par jambe, sac de 10 kg', '', '', 'par jambe, sac de 15 kg'] }],
-    ['contraste', ['', '', '', '4 tours de 4 exercices', '3 tours de 4 exercices', ''], { r: 0, p: 180, n: 'sac de 15 à 20 kg pour le squat' }],
-    ['souleve', ['3 x 8', '3 x 10', '2 x 8', '3 x 8', '2 x 8', ''], { n: 'par jambe' }],
-    ['pont-une-jambe', ['3 x 10', '3 x 12', '2 x 10', '3 x 10', '2 x 8', ''], { n: ['par jambe', 'par jambe', 'par jambe', 'par jambe, montée rapide', 'par jambe, montée rapide', ''] }],
-    ['combat', [2, 3, 2, 4, 4, 2].map(n => n + ' combats de 5 x 30 s'), { r: 25, p: [240, 180, 180, 180, 180, 300], n: ['4 min', '3 min', '3 min', '3 min', '3 min', '5 min'].map(t => t + ' de repos entre deux combats') }]] },
+    ['contraste', ['', '', '', '4 tours de 4 exercices', '3 tours de 4 exercices', ''], { r: 20, p: 180, n: 'sac de 15 à 20 kg pour le squat' }],
+    ['souleve', ['3 x 8', '3 x 10', '2 x 8', '3 x 8', '2 x 8', ''], { n: SACS.map(k => `par jambe, sac de ${k}`) }],
+    ['pont-une-jambe', ['3 x 10', '3 x 12', '2 x 10', '3 x 10', '2 x 8', ''], { n: SACS.map((k, i) => `par jambe, sac de ${k}${i > 2 ? ', montée rapide' : ''}`) }],
+    ['combat', [2, 3, 2, 4, 3, 2].map(n => n + ' combats de 5 x 30 s'), { r: 25, p: [240, 180, 180, 180, 180, 300], n: ['4 min', '3 min', '3 min', '3 min', '3 min', '5 min'].map(t => t + ' de repos entre deux combats') }]] },
 };
-// Un tour du bloc contraste ; le dernier saut dépend de la barre
-const TOUR = [['bulgare', '5 répétitions', 'par jambe, sac de 15 à 20 kg'], ['sauts', '5 sauts', 'au maximum'], ['saut-sac', '5 sauts', 'sac de 5 kg serré contre toi'], ['saut-aide', '5 sauts', 'élastique accroché à la barre'], ['saut-longueur', '5 sauts', 'le plus loin possible']];
+// Un tour du bloc contraste
+const TOUR = [['bulgare', '5 répétitions', 'par jambe, sac de 15 à 20 kg'], ['sauts', '5 sauts', 'au maximum'], ['saut-sac', '5 sauts', 'sac de 5 kg serré contre toi'], ['saut-longueur', '5 sauts', 'le plus loin possible']];
 // Avant le 11 janvier : apprendre les gestes, 2 séries, charge légère, sans cardio de combat
 const DEPART = '2026-12-31';
 const APPRENDRE = {
-  2: [['tractions', '2 x 6 à 8', { r: 150, sans: '2 x 10 à 12' }], ['pompes-elastique', '2 x 8', { r: 150 }], ['tirage-un-bras', '2 x 10', { n: 'par bras' }], ['poing-elastique', '2 x 8', { n: 'par côté' }], ['gainage-complet', '2 x 30 s', { n: 'dans chaque position' }]],
-  6: [['sauts', '2 x 4', { n: 'au maximum' }], ['bulgare', '2 x 8', { r: 120, n: 'par jambe, sac léger' }], ['souleve', '2 x 8', { n: 'par jambe, sac léger' }], ['pont-une-jambe', '2 x 10', { n: 'par jambe' }]],
+  2: [['tirage-lourd', '2 x 10 à 12', { r: 150, n: 'par bras' }], ['pompes-elastique', '2 x 8', { r: 150 }], ['tirage-un-bras', '2 x 10', { n: 'par bras' }], ['poing-elastique', '2 x 8', { n: 'par côté' }], ['gainage-complet', '2 x 30 s', { n: 'dans chaque position' }]],
+  6: [['sauts', '2 x 4', { r: 90, n: 'au maximum' }], ['bulgare', '2 x 8', { r: 120, n: 'par jambe, sac léger' }], ['souleve', '2 x 8', { n: 'par jambe, sac léger' }], ['pont-une-jambe', '2 x 10', { n: 'par jambe' }]],
 };
-const TESTS = { dates: ['2027-01-16', '2027-02-06', '2027-02-27'], l: [['saut', 'Saut en longueur (cm)'], ['tractions', 'Tractions au maximum'], ['entrees', 'Entrées à l’élastique en 30 s']] };
+const TESTS = { dates: ['2027-01-16', '2027-02-06', '2027-02-27'], l: [['saut', 'Saut en longueur (cm)'], ['tirages', 'Tirages à un bras, bras le plus faible'], ['entrees', 'Entrées à l’élastique en 30 s']] };
 // Séances légères faites avant le nouveau programme, gardées pour l'historique
 const REPRISE = [['squat-chaise', '2 x 8', { n: 'facile' }], ['pompes', '2 x 8', { n: 'facile' }], ['tirage', '2 x 8', { n: 'facile' }], ['pont-fessier', '2 x 12'], ['gainage', '2 x 30 s'], ['mob-hanches', '3 min', { r: 0 }], ['mob-epaules', '2 min', { r: 0 }], ['genou-elastique', '2 x 10', { n: 'par jambe, facile', r: 0 }], ['papillon', '2 x 30 s', { r: 0 }]];
 const ECHAUF = [['montees', '3 min', { n: 'après 3 min de marche rapide', r: 0 }], ['pont-fessier', '1 x 15', { n: 'sans élastique' }], ['squat-lent', '1 x 10']];
-const SPORT = ['Repos ou marche', 'Foot, 90 min', '', 'Boxe, 1 h à 1 h 30', 'Jiu-jitsu fighting, 1 h 30', 'Hanches, 8 min', ''];
+const SPORT = ['Repos ou marche', 'Foot, 90 min', '', 'Boxe, 1 h à 1 h 30', 'Jiu-jitsu fighting, 1 h 30', 'Hanches, 15 min', ''];
 const JEUDI = { 1: ['Sorties d’immobilisation, projection principale', '6 départs au sol de 15 s, puis 20 entrées propres'], 4: ['Enchaîner frappe, saisie, projection', '6 enchaînements, 40 s de repos'], 7: ['Combat complet', '3 combats de 3 min, 5 min de repos'], 8: ['Vitesse et scénarios', '2 combats souples de 3 min : mener d’un point, être mené d’un point'] };
 const SEM9 = {
   1: { t: 'Hanches et marche, 25 min', s: 'Pas de foot aujourd’hui. Marche tranquille, puis les hanches.', l: HANCHES },
-  2: { t: 'Séance courte, 25 min', s: 'Peu de répétitions, mais toutes rapides.', mot: 'Vitesse', ech: ECHAUF_B, l: [['sauts', '3 x 3', { n: 'au maximum' }], ['tractions', '2 x 3', { r: 150, sans: '2 x 10' }], ['pompes-explosives', '2 x 5', { r: 120 }], ['combat', '1 combat de 5 x 30 s', { r: 25 }]] },
+  2: { t: 'Séance courte, 35 min', s: 'Peu de répétitions, mais toutes rapides.', mot: 'Vitesse', ech: [ECHAUF_B[0], ['squat-lent', '1 x 10'], ['accelerations', '3 x 10 s', { r: 20 }], ...ECHAUF_B.slice(1)], l: [['sauts', '3 x 3', { r: 90, n: 'au maximum' }], ['tirage-un-bras', '2 x 6', { r: 90, n: 'par bras, tirage rapide' }], ['pompes-explosives', '2 x 5', { r: 120 }], ['combat', '1 combat de 5 x 30 s', { r: 25 }]] },
   3: { t: 'Boxe technique, 45 min', s: 'Sans sparring dur.', l: [] },
-  4: { t: 'Jiu-jitsu court', s: 'Quelques entrées rapides, puis tu t’arrêtes frais.', titre: 'À la fin du cours', l: [['uchikomi', '4 x 10 s', { n: 'avec ton partenaire, repos complet', r: 120 }]] },
+  4: { t: 'Jiu-jitsu court', s: 'Quelques entrées rapides, puis tu t’arrêtes frais.', titre: 'À la fin du cours', l: [['entrees-duo', '4 x 10 s', { n: 'sans projeter, repos complet', r: 120 }]] },
   5: { t: 'Repos, sac prêt', s: 'Coucher tôt. Coche ton sac ci-dessous.', l: [] },
 };
-const JOURJ = [['Pesée', 'À partir de 9 h, à confirmer sur ta convocation. T-shirt et short : prends-en un sous le genou et un plus court.'], ['Avant la pesée', 'Petit-déjeuner léger et habituel si le poids le permet.'], ['Après la pesée', 'Pain, banane et eau. Aucun nouvel aliment.'], ['Échauffement', '15 min, avec 3 ou 4 entrées rapides, puis reste au chaud.'], ['Entre les combats', '5 min de récupération au maximum : marche, respire lentement, bois quelques gorgées.']];
+const JOURJ = [['Pesée', 'À partir de 9 h, à confirmer sur ta convocation. T-shirt et short : prends-en un sous le genou et un plus court.'], ['Avant la pesée', 'Petit-déjeuner léger et habituel si le poids le permet.'], ['Après la pesée', 'Pain, banane et eau. Aucun nouvel aliment.'], ['Échauffement', 'À finir 5 à 10 min avant l’appel : corde 3 min, mobilité 3 min, garde et frappes 3 min, puis 3 x 10 s d’entrées rapides. Reste au chaud.'], ['Entre les combats', '5 min de récupération au maximum : marche, respire lentement, bois quelques gorgées, puis 2 x 10 s d’accélérations.']];
 const SAC = ['Judogi blanc', 'Protections rouges (mains, tibias, pieds)', 'Protections bleues (mains, tibias, pieds)', 'Protège-dents', 'Passeport sportif', 'Justificatif médical demandé par le club', 'T-shirt et deux shorts pour la pesée', 'Pain, bananes, eau'];
 
 // Aliments : nom, kcal et protéines pour 100 g (valeurs moyennes), rayon, poids d'une pièce, famille

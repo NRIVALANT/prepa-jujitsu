@@ -10,7 +10,7 @@ const maj = s => s[0].toUpperCase() + s.slice(1);
 const nb = (x, d = 1) => x.toLocaleString('fr-FR', { maximumFractionDigits: d });
 const auj = () => iso(new Date());
 
-const vide = () => ({ faits: {}, genou: {}, poids: {}, menu: {}, achats: {}, sac: {}, activites: {}, choix: {}, reglages: {}, tests: {}, charges: {} });
+const vide = () => ({ faits: {}, genou: {}, poids: {}, menu: {}, achats: {}, sac: {}, activites: {}, choix: {}, tests: {}, charges: {} });
 const DATE = /^\d{4}-\d\d-\d\d$/, OBJ = x => x && typeof x === 'object' ? x : {};
 // Ne garde que des valeurs attendues : sert au chargement et à l'import
 function nettoyer(x) {
@@ -23,7 +23,6 @@ function nettoyer(x) {
   for (const [k, v] of Object.entries(OBJ(x.sac))) if (SAC[k] && v) s.sac[k] = 1;
   for (const [k, v] of Object.entries(OBJ(x.activites))) if (/^\d{4}-\d\d-\d\d\/[a-z0-9]{1,12}$/.test(k) && typeof v === 'string' && lireActivite(v)) s.activites[k] = v;
   for (const [d, v] of Object.entries(OBJ(x.choix))) if (DATE.test(d) && ['absent', 'prevu'].includes(v)) s.choix[d] = v;
-  if (['oui', 'non'].includes(OBJ(x.reglages).barre)) s.reglages.barre = x.reglages.barre;
   for (const n of ['tests', 'charges']) for (const [k, v] of Object.entries(OBJ(x[n]))) if (/^\d{4}-\d\d-\d\d\/[a-z-]{1,30}$/.test(k) && +v > 0 && +v < 1000) s[n][k] = +v;
   return s;
 }
@@ -37,11 +36,10 @@ const semaine = d => d < DEBUT ? 0 : Math.min(10, Math.floor(ecart(DEBUT, d) / 7
 const js = d => dte(d).getDay();
 const lundi = d => plus(d, -((js(d) + 6) % 7));
 
-// Une ligne du programme pour la colonne c. Sans barre (ou sans réponse), les tractions deviennent un tirage lourd
-const barre = () => S.reglages.barre === 'oui';
+// Une ligne du programme pour la colonne c
 function ligne([ex, doses, o = {}], c = 0) {
-  const v = x => Array.isArray(x) ? x[c] : x, sans = o.sans && !barre(), p = v(o.p);
-  return { ex: sans ? 'tirage-lourd' : ex, dose: v(sans ? o.sans : doses), note: sans ? 'par bras, tenu 2 s' : v(o.n) || '', repos: sans ? 60 : o.r ?? 60, ...(p ? { pause: p } : {}), ...(o.a ? { apres: o.a } : {}) };
+  const v = x => Array.isArray(x) ? x[c] : x, p = v(o.p);
+  return { ex, dose: v(doses), note: v(o.n) || '', repos: v(o.r) ?? 60, ...(p ? { pause: p } : {}), ...(o.a ? { apres: v(o.a) } : {}) };
 }
 const lignes = (l, c) => l.map(x => ligne(x, c)).map((x, i) => ({ ...x, i })).filter(x => x.dose);
 
@@ -53,10 +51,10 @@ function prevu(d) {
   if (w === 9) { const x = SEM9[j]; return { ...x, l: lignes(x.l), ...(x.ech ? { ech: lignes(x.ech) } : {}), sac: j === 5 }; }
   const p = PLAN[j], c = COL[w];
   if (!p || !w) return { t: SPORT[0], s: 'Marche tranquille si tu en as envie.', l: [] };
-  const r = { t: p.nom || SPORT[j], nom: p.nom, mot: p.mot, titre: p.titre, s: '', l: lignes(p.l, c), conseil: p.conseil || '' };
+  const r = { t: p.nom || SPORT[j], nom: p.nom, mot: p.mot, titre: p.titre, s: '', l: lignes(p.l, c), conseil: p.conseil ? w === 4 || w === 8 ? LEGER : p.conseil : '' };
   if (p.ech) { r.ech = lignes(p.ech); r.s = w === 4 ? 'Semaine allégée, pour récupérer.' : w === 8 ? 'Moins de séries, mais toujours rapide.' : j === 6 ? 'La plus grosse séance de la semaine.' : 'Ta séance de force du haut du corps, à la place du five.'; }
-  if (TESTS.dates.includes(d)) r.l.unshift({ ex: 'test', dose: 'Juste après l’échauffement', note: '', repos: 0, i: 90, jour: d });
-  if (j === 1) { r.s = 'Les hanches se font quand tu veux dans la journée.'; if (w === 8) r.t = 'Foot, 45 min maximum'; }
+  if (TESTS.dates.includes(d)) { r.l.unshift({ ex: 'test', dose: 'Juste après l’échauffement', note: '', repos: 0, i: 90, jour: d }); r.ech.push({ ex: 'tirage', dose: '1 x 15', note: 'léger', repos: 60, i: 91 }); }
+  if (j === 1) { r.s = 'Les hanches : après le foot ou le soir, jamais juste avant.'; if (w === 8) r.t = 'Foot, 45 min maximum'; }
   if (j === 3) r.s = 'Fais d’abord ces exercices, puis va à la boxe.';
   if (j === 4) { const k = JEUDI[w >= 8 ? 8 : w === 7 ? 7 : w > 3 ? 4 : 1]; r.s = 'Un exercice à faire à la fin du cours, avec un partenaire.'; r.conseil = w === 1 ? 'Un seul bloc cette semaine, à fond.' : w === 8 ? 'Un seul bloc : on allège avant les France.' : 'Chaque série à fond. Si tu récupères mal, arrête-toi après le premier bloc.'; r.tech = k; }
   if (j === 5) r.s = 'À part ça, repos.';
@@ -67,10 +65,16 @@ const blocs = dose => { const m = /^(\d+) (bloc|combat|tour)s? de (\d+) (?:x (\d
 const series = dose => { const b = blocs(dose); return b ? b.n * b.par : seriesSimples(dose); };
 const seriesSimples = dose => +(dose.match(/^(\d+) (?:x|fois|rounds)/)?.[1] || 1);
 const deuxCotes = x => /par (côté|jambe|bras)/.test(x.note);
-// Étapes d'un effort chronométré : positions du gainage, moments du cardio, ou les deux côtés
+const repetitions = x => +(/^\d+ x (\d+)/.exec(x.dose)?.[1] || 10);
+// Étapes d'un effort chronométré : positions du gainage, moments du cardio, ou les deux côtés. souffle : 10 s pour changer de position ; mir : image retournée pour l'autre côté
 function phases(x) {
   const s = duree(x.dose), P = EX[x.ex].phases;
-  return P ? P.map(([n, t, fig]) => ({ n, s: t || s, fig })) : deuxCotes(x) ? [{ n: 'Premier côté', s }, { n: 'Change de côté', s }] : [{ n: '', s }];
+  return P ? P.map(([n, t, fig, mir]) => ({ n, s: Math.abs(t) || s, fig, mir, souffle: t < 0 })) : deuxCotes(x) ? [{ n: 'Premier côté', s }, { n: 'Change de côté', s: 10, souffle: true, mir: 1 }, { n: 'Second côté', s, mir: 1 }] : [{ n: '', s }];
+}
+// Repos en secondes une fois la série f terminée : entre deux séries, entre deux blocs, ou avant l'exercice suivant
+function pauseApres(x, f, dernier) {
+  const b = blocs(x.dose);
+  return f < series(x.dose) ? (b && f % b.par === 0 ? x.pause : x.repos) || 0 : dernier ? 0 : x.apres ?? RYTHME[x.ex]?.[2] ?? 60;
 }
 function duree(dose) { if (/fois$/.test(dose)) return 60; const m = dose.match(/(\d+) (s|min)$/); return m ? m[1] * (m[2] === 'min' ? 60 : 1) : 0; }
 // x.i : place d'origine dans la séance, pour que les séries cochées restent les bonnes quand la liste change
@@ -93,7 +97,9 @@ function direDose(dose) {
   return `${m[1]} série${m[1] > 1 ? 's' : ''} de ${m[2]}${m[3] ? ' secondes' : ' répétitions'}`;
 }
 const etapes = (d, q = seance(d)) => [...(q.ech || []).map((x, i) => [x, i, 1]), ...q.l.map((x, i) => [x, i, 0])].map(([x, i, e]) => { const k = cleIt(x, i, e), n = series(x.dose); return { x, e, k, n, f: Math.min(n, S.faits[d]?.[k] || 0) }; });
-const ligneEx = ({ x, k, n, f }) => `<li class="ligne ${f >= n ? 'fini' : ''}"><a href="#ex-${x.ex}">${fixe(EX[x.ex].fig, 1, '')}<span><strong>${EX[x.ex].n}</strong><small>${direDose(x.dose)}${x.note ? ', ' + x.note : ''}</small></span></a>
+// un nombre reste sur la même ligne que son unité
+const souder = t => t.replace(/(\d) (à \d|kg|min|s\b)/g, '$1\u00a0$2').replace(/à (\d)/g, 'à\u00a0$1');
+const ligneEx = ({ x, k, n, f }) => `<li class="ligne ${f >= n ? 'fini' : ''}"><a href="#ex-${x.ex}">${fixe(EX[x.ex].fig, 1, '')}<span><strong>${EX[x.ex].n}</strong><small>${souder(direDose(x.dose) + (x.note ? ', ' + x.note : ''))}</small></span></a>
   <button id="p-${k}" class="pt" data-a="cocher" data-k="${k}" data-n="${n}" aria-pressed="${f >= n}" aria-label="${EX[x.ex].n} : fait">${f >= n ? '✓' : ''}</button></li>`;
 
 // La même bande de jours sert aux séances et aux repas
@@ -104,14 +110,13 @@ function bande(mot) {
 }
 const quand = d => d === auj() ? 'Aujourd’hui' : d === plus(auj(), 1) ? 'Demain' : d === plus(auj(), -1) ? 'Hier' : maj(fr(d));
 
-const choixBarre = q => !q.l.some(x => ['tractions', 'tirage-lourd', 'contraste'].includes(x.ex)) ? '' : `<div class="choix" role="group" aria-label="Barre de traction">${[['oui', 'J’ai une barre de traction'], ['non', 'Je n’en ai pas']].map(([v, t]) => `<button id="barre-${v}" data-a="barre" data-v="${v}" aria-pressed="${S.reglages.barre === v}">${t}</button>`).join('')}</div>${S.reglages.barre ? '' : '<p class="petit">Tant que tu n’as pas répondu, la séance est prévue sans barre.</p>'}`;
 // Case où noter un résultat, gardé à chaque frappe
 const champ = (n, k, nom, indice = '') => `<input type="text" inputmode="decimal" maxlength="5" autocomplete="off" id="c-${n}-${k.replace('/', '-')}" data-m="${n}" data-k="${k}" aria-label="${nom}" placeholder="${indice}" value="${S[n][k] ? nb(S[n][k]) : ''}">`;
-const testsDe = d => TESTS.l.filter(([k]) => k !== 'tractions' || S.reglages.barre !== 'non').map(([k, n]) => `<label class="bloc">${n}${champ('tests', d + '/' + k, n)}</label>`).join('');
+const testsDe = d => TESTS.l.map(([k, n]) => `<label class="bloc">${n}${champ('tests', d + '/' + k, n)}</label>`).join('');
 function mesure(ex) { // poids du sac ou nombre de tractions, avec la dernière valeur en rappel
   const m = EX[ex].mes; if (!m) return '';
   const avant = Object.keys(S.charges).filter(k => k.endsWith('/' + ex) && k.slice(0, 10) < jour).sort().pop();
-  return `<label class="bloc">${m}${champ('charges', jour + '/' + ex, m, avant ? 'Dernière fois : ' + nb(S.charges[avant]) : '')}</label>`;
+  return `<label class="bloc">${EX[ex].n}, ${m.toLowerCase()}${avant ? `<small>Dernière fois : ${nb(S.charges[avant])}</small>` : ''}${champ('charges', jour + '/' + ex, m)}</label>`;
 }
 
 function vueJour() {
@@ -123,7 +128,7 @@ function vueJour() {
   return `<section class="tapis"><div class="large">${bande(1)}<div class="duo"><div>
     <p class="chapo">${quand(d)}</p><h1>${q.t}</h1><p class="chapo">${q.s}</p>
     ${tot ? fait ? `<div class="jauge" role="img" aria-label="${fait} séries faites sur ${tot}"><i style="width:${fait / tot * 100}%"></i></div>` : '' : ''}
-    ${tot ? fait === tot ? '<p><b>Séance terminée, bien joué.</b></p>' : `<a class="bouton grandb" id="go" href="#faire">${fait ? 'Continuer' : 'Commencer'}</a>` : ''}
+    ${tot ? fait === tot ? '<p><b>Séance terminée, bien joué.</b></p>' : `<a class="bouton grandb" id="go" href="#faire">${chrono && jourGuide === d ? 'Reprendre' : fait ? 'Continuer' : 'Commencer'}</a>` : ''}
     ${saisieA || q.jourJ || apres ? '' : `<div class="actions">${sport && !parti && !A.length ? bouton('modif', 'activite', '', d > auj() ? 'Changer l’activité' : 'J’ai fait autre chose') + bouton('absent', 'choix', 'absent', 'Je n’y vais pas')
       : bouton('modif', 'activite', '', 'Ajouter une activité') + (sport && parti && !A.length ? bouton('absent', 'choix', '', 'Finalement, j’y vais') : '') + (!sport && parti ? bouton('absent', 'choix', '', 'Finalement, je la fais') : !sport && tot && !fait && !q.force && w < 9 && js(d) !== 0 ? bouton('absent', 'choix', 'absent', 'Pas aujourd’hui') : '') + (w === 0 && !tot && !parti && !A.length ? bouton('garder', 'choix', 'prevu', 'Faire une séance quand même') : '')}</div>`}</div>
     <div class="grand">${animation(EX[premier].fig, EX[premier].n)}</div></div></div></section>
@@ -132,7 +137,7 @@ function vueJour() {
     ${A.length && !saisieA ? `<h2>${d > auj() ? 'Prévu par toi' : 'Ce que tu as fait'}</h2><ul class="hist">${A.map(a => `<li><span>${direActivite(a)}</span><button id="xa-${a.k.slice(11)}" class="lien" data-a="activite" data-v="${a.k}" aria-label="Modifier : ${esc(a.nom)}">Modifier</button></li>`).join('')}</ul>${suite.length ? `<p class="petit">Le lendemain sera allégé pour récupérer.</p>` : ''}` : ''}
     ${q.force && w ? `<p class="alerte">Tu as gardé la séance complète. ${bouton('readapter', 'choix', '', 'L’alléger')}</p>` : q.raisons.length ? `<p class="alerte" role="status">${q.raisons.join(' ')} ${L.length ? bouton('garder', 'choix', 'prevu', 'Garder la séance complète') : ''}</p>` : ''}
     ${q.ech ? `<h2>Échauffement</h2>${liste(true)}` : ''}
-    ${q.l.length ? `<h2>${q.titre && !q.soir ? q.titre : q.soir && !q.ech ? 'Pour compléter' : 'Exercices'}</h2>${q.conseil ? `<p>${q.conseil}</p>` : ''}${choixBarre(q)}${liste(false)}` : ''}
+    ${q.l.length ? `<h2>${q.titre && !q.soir ? q.titre : q.soir && !q.ech ? 'Pour compléter' : 'Exercices'}</h2>${q.conseil ? `<p>${q.conseil}</p>` : ''}${liste(false)}` : ''}
     ${q.tech ? `<h2>Pendant le cours</h2><p><b>${q.tech[0]}.</b> ${maj(q.tech[1])}.</p>` : ''}
     ${q.jourJ ? `<h2>Déroulé de la journée</h2><dl class="deroule">${JOURJ.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
     <h2>En combat</h2><ol class="combat"><li><b>Marque à distance.</b> Une ou deux frappes, puis sors de l’axe avant la saisie. Les coups de poing directs à la tête sont sanctionnés.</li><li><b>Choisis la saisie.</b> Juste après une frappe, jamais en reculant.</li><li><b>Sors vite du sol.</b> Une immobilisation de moins de 10 s ne donne aucun point : bouge dès la première seconde.</li><li><b>Évite les fautes.</b> Chaque faute mineure donne 1 point à l’adversaire.</li></ol>` : ''}
@@ -142,56 +147,83 @@ function vueJour() {
 }
 
 /* ---------- Séance guidée : un exercice à la fois ---------- */
-let guide = null, chrono = null; // guide : place dans la séance ; chrono : effort ou repos en cours
-const direSerie = (dose, f, n) => { const b = blocs(dose), un = b && { bloc: 'série', combat: 'effort', tour: 'exercice' }[b.mot]; return b ? maj(`${b.n > 1 || b.mot !== 'bloc' ? `${b.mot} ${Math.floor(f / b.par) + 1} sur ${b.n}, ` : ''}${un} ${f % b.par + 1} sur ${b.par}`) : `Série ${f + 1} sur ${n}`; };
+// guide : place dans la séance ; chrono : effort, mise en place (pret) ou repos en cours. Gardés le temps de l'onglet : quitter la page ou la recharger ne perd rien.
+let guide = null, chrono = null, jourGuide = null, coupe = false, bascule = 0, signe = '';
+try { const g = JSON.parse(sessionStorage.getItem('guide') || 'null'); if (g && g.jour === auj()) { guide = g.guide; chrono = g.chrono; jourGuide = jour = g.jour; } } catch {}
+const garderGuide = () => { try { sessionStorage.setItem('guide', JSON.stringify({ jour: jourGuide, guide, chrono })); } catch {} };
+const direSerie = (dose, f, n) => { const b = blocs(dose), un = b && { bloc: 'série', combat: 'effort', tour: 'exercice' }[b.mot]; if (b?.mot === 'tour') return `Tour ${Math.floor(f / b.par) + 1} sur ${b.n}`; return b ? maj(`${b.n > 1 || b.mot !== 'bloc' ? `${b.mot} ${Math.floor(f / b.par) + 1} sur ${b.n}, ` : ''}${un} ${f % b.par + 1} sur ${b.par}`) : `Série ${f + 1} sur ${n}`; };
 // Dans le bloc contraste, chaque « série » est un exercice différent
-const duTour = (dose, f) => { const b = blocs(dose); if (b?.mot !== 'tour') return null; const i = f % b.par; return TOUR[i === 3 && !barre() ? 4 : i]; };
+const duTour = (dose, f) => { const b = blocs(dose); if (b?.mot !== 'tour') return null; return TOUR[f % b.par]; };
 const temps = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const reste = () => Math.max(0, Math.ceil((chrono.fin - Date.now()) / 1000));
+const seuil = c => c.s >= 60 ? 10 : 5; // fin du repos : « Prépare-toi »
+const seul = c => c.x && duree(c.x.dose) > 0; // effort au chrono : il s'enchaîne sans toucher l'écran
+const rythme = (ex, note) => /rapide|puis 5 pompes/.test(note) && RAPIDE[ex] || RYTHME[ex]?.[1] || '';
+// Ce qu'il y a à faire à la place f d'une étape
+function detail({ x, n, f }) {
+  const T = duTour(x.dose, Math.min(f, n - 1)), ex = T ? T[0] : x.ex, m = /^\d+ x (\d+(?: à \d+)?)$/.exec(x.dose), s = duree(x.dose);
+  return { ex, E: EX[ex], note: T ? T[2] : f && x.pause ? x.note.replace(/^\d+ min de repos.*$/, '') : x.note, but: T ? T[1] : m ? `${m[1]} répétitions` : s ? (s >= 60 ? s / 60 + ' min' : s + ' secondes') : direDose(x.dose), serie: n > 1 ? direSerie(x.dose, f, n) : '' };
+}
+const points = (dose, f) => { const b = blocs(dose); return b && b.par < 11 ? `<span class="points" aria-hidden="true">${Array.from({ length: b.par }, (_, i) => `<i class="${i < f % b.par ? 'plein' : i === f % b.par ? 'la' : ''}"></i>`).join('')}</span>` : ''; };
+const comment = E => `<h2>Comment faire</h2><ol class="etapes">${E.how.map(t => `<li>${t}</li>`).join('')}</ol><p><b>À éviter.</b> ${E.err}</p>${AVEC_ANCRAGE.some(k => EX[k] === E) ? `<p><b>Ancrage.</b> ${ANCRAGE}</p>` : ''}`;
 function vueFaire() {
   const L = etapes(jour);
+  if (jourGuide !== jour) { guide = chrono = null; jourGuide = jour; coupe = false; }
   if (guide === null || guide >= L.length) guide = L.findIndex(x => x.f < x.n);
-  if (guide < 0) return `<section class="tapis plein"><div class="large centre"><h1>Séance terminée</h1><p class="chapo">Bien joué. Bois, mange, récupère.</p><a class="bouton grandb" href="#jour">Retour</a></div></section>`;
-  const { x, e, n, f } = L[guide], b = blocs(x.dose), s = duree(x.dose), fini = f >= n, T = fini ? null : duTour(x.dose, f), ex = T ? T[0] : x.ex, E = EX[ex], P = chrono?.ph?.[chrono.k], fig = P?.fig || E.fig, note = T ? T[2] : x.note, m = /^\d+ x (\d+(?: à \d+)?)$/.exec(x.dose), suivant = L[guide + 1];
-  const but = T ? T[1] : m ? `${m[1]} répétitions` : s ? (s >= 60 ? s / 60 + ' min' : s + ' secondes') : direDose(x.dose), pret = chrono?.type === 'pret', repos = chrono?.type === 'repos' || pret;
-  return `<section class="tapis plein"><div class="large guide"><div class="haut"><a class="retour" href="#jour">Quitter</a><span>${e ? 'Échauffement' : 'Exercice'} ${guide + 1} sur ${L.length}</span></div>
-    <div class="jauge" aria-hidden="true"><i style="width:${L.reduce((a, y) => a + y.f, 0) / L.reduce((a, y) => a + y.n, 0) * 100}%"></i></div>
-    <div class="duo">${fig ? `<div class="grand">${animation(fig, E.n)}</div>` : ''}<div>
-    <h1>${pret ? 'Prépare-toi' : repos ? 'Repos' : E.n}</h1>
-    ${chrono ? `<p id="gros" role="timer">${temps(reste())}</p>${P?.n ? `<p id="cote" class="but">${P.n}</p>` : ''}${repos ? `<p class="chapo">Ensuite : ${E.n.toLowerCase()}. ${direSerie(x.dose, f, n)}</p>` : blocs(x.dose) ? `<p class="chapo">${direSerie(x.dose, f, n)}</p>` : ''}
-      <button id="passer" class="bouton grandb" data-a="passer">${pret ? 'Commencer tout de suite' : repos ? 'Passer le repos' : 'Arrêter'}</button>`
-    : `<p class="but">${but}${note ? `<small>${note}</small>` : ''}</p>${n > 1 ? `<p class="chapo">${fini ? 'Fait' : direSerie(x.dose, f, n)}</p>` : ''}
-      ${fini ? '' : s ? `<button id="lancer" class="bouton grandb" data-a="lancer">Démarrer</button><button id="valider" class="lien" data-a="${blocs(x.dose) ? 'blocfait' : 'valider'}">${b?.n > 1 ? `Ce ${b.mot} est déjà fait` : 'C’est déjà fait'}</button>` : `<button id="valider" class="bouton grandb" data-a="valider">${n > 1 && !b ? 'Série terminée' : 'C’est fait'}</button>`}${x.ex === 'test' ? testsDe(x.jour) : mesure(ex)}`}
-    <div class="actions">${guide ? '<button id="g-av" class="lien" data-a="etape" data-n="-1">Précédent</button>' : ''}${suivant ? `<button id="g-ap" class="lien" data-a="etape" data-n="1">Exercice suivant</button>` : fini ? '<button id="g-fin" class="lien" data-a="finir">Terminer</button>' : ''}</div></div></div></div></section>
-    <div class="large corps"><h2>Comment faire</h2><ol class="etapes">${E.how.map(t => `<li>${t}</li>`).join('')}</ol><p><b>À éviter.</b> ${E.err}</p></div>`;
+  if (guide < 0) { guide = null; return `<section class="tapis plein"><div class="large centre"><h1>Séance terminée</h1><p class="chapo">Bien joué. Marche 3 minutes avant de t’asseoir, puis bois et mange.</p><a class="bouton grandb" href="#jour">Retour</a></div></section>`; }
+  const c = L[guide], { x, e, k, n, f } = c, b = blocs(x.dose), s = duree(x.dose), fini = f >= n, D = detail(c), { ex, E } = D, type = chrono?.type, P = type === 'effort' ? chrono.ph[chrono.k] : null, suivant = L[guide + 1];
+  const de = type === 'repos' && chrono.de, avant = de && L.find(y => y.k === de.k), autre = avant && (avant.k !== k || b?.mot === 'tour'), fige = type === 'repos' && !autre || P?.souffle;
+  const exAvant = avant && (duTour(avant.x.dose, de.f) || [avant.x.ex])[0], mat = autre && EX[exAvant].mat !== E.mat && !/^(Sans|Sol)/.test(E.mat) ? E.mat : '';
+  const ry = s ? '' : rythme(ex, D.note), but = `<p class="but">${D.but}${D.note ? `<small>${D.note}</small>` : ''}${ry ? `<small class="rythme">${ry}.</small>` : ''}</p>`;
+  const image = `<div class="grand ${P?.mir ? 'miroir' : ''}">${animation(P?.fig || E.fig, E.n, fige)}</div>`;
+  const barre = type ? `<div class="filet"><i id="filet" style="width:${Math.min(100, reste() / (P ? P.s : chrono.s) * 100)}%"></i></div>` : '';
+  const pret = type === 'pret' || type === 'repos' && seul(c) && !fini && reste() <= seuil(chrono);
+  const milieu = type === 'effort' ? `<p id="titre" class="etat">${P.n || E.n}</p><p id="gros" role="timer">${temps(resteEtape())}</p><p class="chapo">${P.n ? [E.n, D.serie && D.serie[0].toLowerCase() + D.serie.slice(1)].filter(Boolean).join(', ') : D.serie}</p>${points(x.dose, f)}`
+    : type ? `<p id="titre" class="etat">${pret ? 'Prépare-toi' : 'Repos'}</p><p id="gros" role="timer">${temps(reste())}</p>${avant ? mesure(exAvant) : ''}<p class="ensuite"><small>Ensuite</small><strong>${E.n}</strong><span>${[D.serie, D.but, D.note].filter(Boolean).join(', ')}</span>${mat ? `<span>À préparer : ${mat[0].toLowerCase() + mat.slice(1)}</span>` : ''}</p>`
+    : `<h1>${E.n}</h1>${coupe ? '<p class="alerte" role="status">Le chrono s’est terminé pendant ton absence. Reprends la série, ou coche-la si tu l’as faite.</p>' : ''}${but}${n > 1 ? `<p class="chapo">${fini ? 'Fait' : D.serie}</p>${fini ? '' : points(x.dose, f)}` : ''}${x.ex === 'test' ? testsDe(x.jour) : ''}`;
+  const bouton = (id, a, t, clair) => `<button id="${id}" class="bouton grandb ${clair ? 'contour' : ''}" data-a="${a}">${t}</button>`;
+  const principal = type === 'effort' ? bouton('passer', 'passer', 'Arrêter', 1) : type === 'pret' ? bouton('passer', 'passer', 'Commencer tout de suite', 1) : type ? bouton('passer', 'passer', 'Passer le repos', 1)
+    : fini ? suivant ? bouton('g-suite', 'suite', 'Exercice suivant') : bouton('g-fin', 'finir', 'Terminer') : s ? bouton('lancer', 'lancer', coupe ? 'Reprendre' : 'Démarrer') : bouton('valider', 'valider', x.ex === 'test' || n === 1 || b ? 'C’est fait' : 'Série terminée');
+  const liens = type === 'repos' ? de ? '<button id="g-ann" class="lien" data-a="annuler">Annuler la série</button>' : '' : type ? '' : `${guide ? '<button id="g-av" class="lien" data-a="etape" data-n="-1">Précédent</button>' : ''}${!fini && s ? `<button id="deja" class="lien" data-a="${b ? 'blocfait' : 'valider'}">${b?.n > 1 ? `Ce ${b.mot} est déjà fait` : 'C’est déjà fait'}</button>` : ''}${suivant && !fini ? '<button id="g-ap" class="lien" data-a="etape" data-n="1">Passer cet exercice</button>' : ''}`;
+  return `<section class="tapis plein ${type === 'effort' && !P.souffle ? 'effort' : type ? 'repos' : ''}">${barre}<div class="large guide"><div class="haut"><a class="retour" href="#jour">Quitter</a><span>${e ? 'Échauffement' : 'Exercice'}, ${guide + 1} sur ${L.length}</span></div>
+    <div class="duo">${image}<div class="cote">${milieu}<div class="principal">${type === 'repos' ? liens : ''}${principal}</div>${liens && type !== 'repos' ? `<div class="actions">${liens}</div>` : ''}</div></div></div></section>
+    ${type === 'effort' ? '' : `<div class="large corps">${comment(E)}</div>`}`;
 }
+// Secondes restantes dans l'étape en cours de l'effort
+function resteEtape() { let t = chrono.s - reste(), k = 0; while (k < chrono.ph.length - 1 && t >= chrono.ph[k].s) t -= chrono.ph[k++].s; chrono.k = k; return Math.max(0, chrono.ph[k].s - t); }
+function lancerChrono(type, s, plus) { chrono = { type, s, fin: Date.now() + s * 1000, k: 0, ...plus }; coupe = false; }
+const lancerEffort = x => { const ph = phases(x); lancerChrono('effort', ph.reduce((t, p) => t + p.s, 0), { ph }); };
 function valider(bloc) { // bloc : coche d'un coup la fin du bloc en cours
   const L = etapes(jour), c = L[guide]; if (!c) return;
-  const b = blocs(c.x.dose), f = bloc && b ? (Math.floor(c.f / b.par) + 1) * b.par : c.f + 1; (S.faits[jour] ??= {})[c.k] = Math.min(c.n, f); chrono = null; garder();
-  if (f < c.n) { const p = b && f % b.par === 0 ? c.x.pause : c.x.repos; if (p) lancerChrono('repos', p); return; }
-  const i = L.findIndex((x, i) => i > guide && x.f < x.n); guide = i < 0 ? null : i; // null : reprend un exercice sauté, ou termine
-  if (i > 0 && c.x.apres) lancerChrono('repos', c.x.apres);
+  const b = blocs(c.x.dose), f = Math.min(c.n, bloc && b ? (Math.floor(c.f / b.par) + 1) * b.par : c.f + 1); (S.faits[jour] ??= {})[c.k] = f; chrono = null; coupe = false; garder();
+  const i = L.findIndex((x, i) => i > guide && x.f < x.n), dernier = f >= c.n && i < 0 && !L.some((x, j) => j !== guide && x.f < x.n), p = bloc === 'sans' ? 0 : pauseApres(c.x, f, dernier), de = { k: c.k, f: c.f, guide };
+  if (f >= c.n) guide = i < 0 ? null : i; // null : reprend un exercice sauté, ou termine
+  if (p) lancerChrono('repos', p, { de });
 }
-function lancerChrono(type, s, ph) {
-  try { son ??= new AudioContext(); son.resume(); } catch {}
-  chrono = { type, s, fin: Date.now() + s * 1000, ph, k: 0 };
+function apresRepos(auto) { // fin du repos : l'effort au chrono repart seul dans le même exercice
+  const L = etapes(jour), c = L[guide], memeEx = c && chrono?.de?.k === c.k, passe = chrono; chrono = null;
+  if (c && seul(c) && c.f < c.n && (passe?.type === 'pret' || memeEx)) { if (!auto && passe.type === 'repos' && passe.s >= 20) lancerChrono('pret', 5); else lancerEffort(c.x); }
 }
-const lancerEffort = x => { const ph = phases(x); lancerChrono('effort', ph.reduce((t, p) => t + p.s, 0), ph); };
 function battre() {
-  if (!chrono) return;
-  const r = reste(), g = $('#gros'); if (g) g.textContent = temps(r);
-  if (r && chrono.ph) { // étape suivante de l'effort
-    let k = 0, t = chrono.s - r; while (k < chrono.ph.length - 1 && t >= chrono.ph[k].s) t -= chrono.ph[k++].s;
-    if (k !== chrono.k) { const f = chrono.ph[k].fig !== chrono.ph[chrono.k].fig; chrono.k = k; bip(1); if (f) dessiner(); else if ($('#cote')) $('#cote').textContent = chrono.ph[k].n; }
-  }
+  if (!chrono || location.hash !== '#faire') return;
+  const tard = Date.now() - chrono.fin, r = reste();
+  if (!r && tard > 5000 && chrono.type !== 'repos') { coupe = chrono.type === 'effort'; chrono = null; dessiner(); return; } // page quittée ou téléphone en veille
+  if (!r && tard > 5000) { chrono = null; dessiner(); return; }
+  const c = etapes(jour)[guide], k = chrono.k, eff = chrono.type === 'effort', t = eff ? resteEtape() : r, g = $('#gros'), bout = $('#filet'), total = eff ? chrono.ph[chrono.k].s : chrono.s;
+  if (g && g.textContent !== temps(t)) { g.textContent = temps(t); if (t > 0 && t < 4 && total > 5) bip('compte'); }
+  if (bout) bout.style.width = t / total * 100 + '%';
+  if (!eff && chrono.type === 'repos' && c && seul(c) && chrono.de?.k === c.k && r <= seuil(chrono) && $('#titre')) $('#titre').textContent = 'Prépare-toi';
+  if (eff && r && k !== chrono.k) { bip(chrono.ph[chrono.k].souffle ? 'repos' : 'go'); dessiner(); return; }
   if (r) return;
-  bip(); const c = etapes(jour)[guide], b = c && blocs(c.x.dose);
-  if (chrono.type === 'effort') valider();
-  else if (b?.s && (chrono.type === 'pret' || c.f % b.par)) lancerEffort(c.x); // dans un bloc, tout s'enchaîne sans toucher l'écran
-  else chrono = null;
+  if (eff) { valider(); bip('repos'); }
+  else {
+    const suite = c && seul(c) && c.f < c.n && (chrono.type === 'pret' || chrono.de?.k === c.k);
+    if (!suite && document.activeElement?.matches('#faire input, main input')) { if (!chrono.dit) { chrono.dit = 1; bip('go'); chrono.fin = Date.now() + 100; } else chrono.fin = Date.now() - 1; return; } // on n'efface pas ce que tu écris
+    apresRepos(true); bip('go');
+  }
   dessiner();
 }
-setInterval(battre, 250);
+setInterval(battre, 200);
 let veille = null; // garde l'écran allumé pendant la séance guidée, si le téléphone le permet
 async function ecranAllume(oui) { try { if (oui && !veille) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => { veille = null; }); } else if (!oui && veille) await veille.release(); } catch {} }
 
@@ -200,7 +232,7 @@ const repasDu = (d, change) => `<ul class="repas">${menuDu(d).map(m => `<li><a h
 function vueEx(k) {
   const e = EX[k];
   return `<section class="tapis"><div class="large duo"><div><a class="retour" href="#jour">Retour à la séance</a><h1>${e.n}</h1><p class="chapo">${e.mat}</p></div>${e.fig ? `<div class="grand">${animation(e.fig, e.n)}</div>` : ''}</div></section>
-  <div class="large corps"><h2>Comment faire</h2><ol class="etapes">${e.how.map(x => `<li>${x}</li>`).join('')}</ol><p><b>À éviter.</b> ${e.err}</p></div>`;
+  <div class="large corps">${comment(e)}</div>`;
 }
 function vueRepas() {
   const l = lundi(jour);
@@ -262,23 +294,31 @@ let origine = 'jour', place = 0, courante = ''; // page et hauteur à retrouver 
 function dessiner(haut) {
   const h = location.hash.slice(1) || 'jour', id = h.slice(3), ex = h.startsWith('ex-') && Object.hasOwn(EX, id), re = h.startsWith('re-') && Object.hasOwn(RE, id);
   const v = ex ? 'jour' : re ? 'repas' : Object.hasOwn(VUES, h) ? h : 'jour', onglet1 = v === 'faire' ? 'jour' : v, foc = document.activeElement?.id;
-  if (v !== 'faire') { guide = chrono = null; }
-  ecranAllume(v === 'faire');
+  ecranAllume(v === 'faire'); document.body.classList.toggle('guidee', v === 'faire');
   $('main').innerHTML = ex ? vueEx(id) : re ? vueRe(id) : VUES[v]();
   $('nav').innerHTML = NAV.map(([k, n]) => `<a href="#${k}" ${k === onglet1 ? 'aria-current="page"' : ''}>${n}</a>`).join('');
   document.title = (ex ? EX[id].n : re ? RE[id].n : NAV.find(x => x[0] === onglet1)[1]) + ' - Prépa jujitsu';
   if (haut) { const fiche = /^(ex|re)-/; scrollTo(0, fiche.test(courante) && h === origine ? place : 0); if (!fiche.test(h)) origine = h; courante = h; } else if (foc) document.getElementById(foc)?.focus({ preventScroll: true });
+  if (v === 'faire') { const n = [guide, chrono?.type, guide === null ? '' : etapes(jour)[guide]?.f].join(); if (n !== signe) { signe = n; bascule = Date.now(); if (!haut) scrollTo(0, 0); if (foc && !document.getElementById(foc)) $('.grandb')?.focus({ preventScroll: true }); } garderGuide(); }
   animer();
 }
 let son = null;
-function bip(court) { try { (court ? [0] : [0, .22, .44]).forEach(x => { const o = son.createOscillator(), g = son.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g).connect(son.destination); o.start(son.currentTime + x); o.stop(son.currentTime + x + .13); }); } catch {} try { navigator.vibrate?.([200, 100, 200]); } catch {} }
+// Trois sons distincts : décompte, départ (aigu et long), repos (grave)
+const SONS = { compte: [660, .12, [60]], go: [1175, .6, [400]], repos: [330, .5, [120, 80, 120]] };
+function bip(quoi) {
+  const [h, d, v] = SONS[quoi];
+  try { const o = son.createOscillator(), g = son.createGain(), t = son.currentTime; o.frequency.value = h; g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(son.destination); o.start(t); o.stop(t + d); } catch {}
+  try { navigator.vibrate?.(v); } catch {}
+}
+const ouvrirSon = () => { try { son ??= new AudioContext(); son.resume(); } catch {} };
 async function copier(t, b, zone) { try { await navigator.clipboard.writeText(t); b.textContent = 'Copié'; } catch { const z = $(zone); z.classList.remove('cache'); z.value = t; z.focus(); z.select(); b.textContent = 'Sélectionné : fais Copier'; } }
 const ACT = {
   jour: b => { jour = plus(jour, +b.dataset.n); saisieA = null; }, auj: () => { jour = auj(); saisieA = null; },
   aller: b => { jour = b.dataset.d; saisieA = null; },
   cocher: b => { const { k, n } = b.dataset, f = S.faits[jour] ??= {}; if (f[k] >= +n) delete f[k]; else f[k] = +n; if (!Object.keys(f).length) delete S.faits[jour]; garder(); },
-  valider: () => { try { son ??= new AudioContext(); son.resume(); } catch {} valider(); }, blocfait: () => valider(true), passer: () => { const c = etapes(jour)[guide], b = c && blocs(c.x.dose); if (b?.s && chrono?.type !== 'effort' && (chrono?.type === 'pret' || c.f % b.par)) lancerEffort(c.x); else chrono = null; }, etape: b => { guide += +b.dataset.n; chrono = null; }, finir: () => { guide = null; },
-  lancer: () => { const { x } = etapes(jour)[guide]; if (blocs(x.dose)) lancerChrono('pret', 10); else lancerEffort(x); },
+  valider: () => { ouvrirSon(); valider(); }, blocfait: () => valider(true), passer: () => { if (chrono?.type === 'effort') chrono = null; else apresRepos(); }, suite: () => { guide++; chrono = null; coupe = false; }, etape: b => { guide += +b.dataset.n; chrono = null; coupe = false; }, finir: () => { guide = chrono = null; location.hash = 'jour'; return false; },
+  annuler: () => { const { k, f, guide: g } = chrono.de; if (f) S.faits[jour][k] = f; else delete S.faits[jour][k]; if (!Object.keys(S.faits[jour]).length) delete S.faits[jour]; guide = g; chrono = null; garder(); },
+  lancer: () => { ouvrirSon(); const { x } = etapes(jour)[guide]; lancerChrono('pret', ['corde', 'montees'].includes(x.ex) ? 5 : 10); },
   onglet: b => { onglet = b.dataset.o; },
   portion: b => { const k = b.dataset.k; portions[k] = Math.max(1, Math.min(12, (portions[k] || RE[k]?.base || 1) + +b.dataset.n)); },
   changer: b => { const { d, c } = b.dataset, m = menuDu(d).find(x => x.k === c), l = Object.keys(RE).filter(k => RE[k].c === m.c && RE[k].f === RE[m.base].f), n = l[(l.indexOf(m.id) + 1) % l.length]; if (n === m.base) delete S.menu[d + '/' + c]; else S.menu[d + '/' + c] = n; garder(); },
@@ -287,12 +327,11 @@ const ACT = {
   copier: b => { copier($('#texte').value, b, '#texte'); return false; }, exporter: b => { copier(JSON.stringify(S), b, '#imp'); return false; },
   importer: () => { let x; try { x = JSON.parse($('#imp').value); if (!x || !x.faits || !x.poids) throw 0; } catch { $('#etat').textContent = 'Ce texte n’est pas un suivi. Copie-le en entier depuis l’autre appareil.'; return false; } S = nettoyer(x); garder(); dessiner(); $('#etat').textContent = 'Suivi remplacé.'; return false; },
   activite: b => { ouvrirActivite(b.dataset.v); }, fermerA: () => { saisieA = null; }, effort: b => { saisieA.effort = +b.dataset.v; }, place: b => { saisieA.place = !!b.dataset.v; },
-  barre: b => { S.reglages.barre = b.dataset.v; garder(); },
   choix: b => { if (b.dataset.v) S.choix[jour] = b.dataset.v; else delete S.choix[jour]; garder(); },
   oterActivite: () => { delete S.activites[saisieA.k]; if (absent(jour) && !activites(jour).length) delete S.choix[jour]; saisieA = null; garder(); },
   oter: b => { delete S.poids[b.dataset.d]; garder(); },
 };
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && ACT[b.dataset.a](b) !== false) dessiner(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b?.closest('.guide') && (!b.matches('.lien') || b.id === 'g-ann') && Date.now() - bascule < 800) return; /* double appui */ if (b && ACT[b.dataset.a](b) !== false) dessiner(); });
 // Le formulaire d'activité vit dans saisieA : chaque frappe y est recopiée
 const noterSaisie = e => {
   const k = { 'a-nom': 'nom', 'a-min': 'min', 'a-vite': 'vite', 'a-lent': 'lent' }[e.target.id]; if (!k || !saisieA) return;

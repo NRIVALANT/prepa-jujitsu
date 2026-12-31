@@ -2,6 +2,7 @@ import sys,os,time,json
 from scene import *
 from mouv import *
 def props(S,X,O,R,pr,i,n,p,ela=None):
+    import nouveaux as nv;nv.props(S,O,R,pr,i,n,p)
     if ela is not None:
         import elastique as el
         for k in range(9):
@@ -45,7 +46,7 @@ def props(S,X,O,R,pr,i,n,p,ela=None):
 def fixe(S,pr):
     pts=[]
     if 'chaise' in pr:
-        x=-.44
+        x=-.65 if 'loin' in pr else -.44 # loin : le bord de l'assise passe sous la cheville
         S.box((x,0,.435),(.42,.42,.03));S.box((x-.20,0,.80),(.02,.40,.16))
         for i in (-1,1):
             for j in (-1,1):S.box((x+i*.19,j*.19,.21),(.03,.03,.42))
@@ -60,13 +61,13 @@ def fixe(S,pr):
 if __name__=='__main__':
     VITE=bool(os.environ.get('VITE'));key=sys.argv[1];lar=int(sys.argv[2]) if len(sys.argv)>2 else (720 if len(images(key)[0])<=30 else 640);pas=int(sys.argv[3]) if len(sys.argv)>3 else 1
     import main as fm,rig
-    import gestes as gl
-    if key in fm.MAIN or key in gl.LENTS or key in ('uchikomi','pompeVite','corde','combo'):rig.SOLIDE.append(1)
+    import gestes as gl,nouveaux as nv
+    if key in fm.MAIN or key in gl.LENTS or key in ('uchikomi','pompeVite','corde','combo','bulgare','souleve','pontUne','sautLongueur','tirageLourd','tirageUn','pompeElas','poingElas','gainageSac','kickElas','kickVite','ecart','accel','cercles','auSol'):rig.SOLIDE.append(1)
     ps,ms=images(key);qp=os.environ.get('POSE');ps=[ps[int(qp)]]*3 if qp else ps;ms=ms[:3] if qp else ms;pr=SEQ[key][1];S=Studio(lar,lar*3//4,int(os.environ.get('SPP',12)),drap=not VITE)
     if os.environ.get('DOJO'):
         import decor;decor.dojo(S)
-    extra=fixe(S,pr);sol=[solve(p) for p in ps]
-    pts=np.concatenate([deforme(CORPS['P'][::9],CORPS['W'][::9],x[0]) for x in sol]+([np.array(extra,float)] if extra else []));S.fit(pts)
+    extra=fixe(S,pr);nv.prepare(S,key);extra=extra+nv.fixe(S,pr);sol=[solve(p) for p in ps]
+    pts=np.concatenate([deforme(CORPS['P'][::9],CORPS['W'][::9],x[0]) for x in sol]+([np.array(extra,float)] if extra else [])+nv.points(pr,sol));S.fit(pts)
     if os.environ.get('DOJO'):
         c=pts.mean(0);S.fit(pts,el=5);decor.optique(S,c)
     out=os.environ.get('SORTIE','/home/user/r3d2/out')+'/'+key;os.makedirs(out,exist_ok=True)
@@ -84,7 +85,7 @@ if __name__=='__main__':
         S.sc.view_layers[0].update();uv=np.array([wc(S.sc,S.cam,Vector(q))[:2] for q in np.concatenate(G_)]);a,b=uv.min(0)-.05,uv.max(0)+.05;a=np.clip(a,0,1);b=np.clip(b,0,1)
         if tour==0:
             json.dump([*map(float,a),*map(float,b)],open(out+'/zone.json','w'))
-            T,O,R=sol[0];S.pose(T);VITE or S.tissu(tis[0]);S.clear();props(S,None,O,R,pr,0,len(ps),ps[0],ela);n_=S.sc.cycles.samples;S.sc.cycles.samples=64;S.sc.cycles.adaptive_threshold=.015;os.path.exists(out+'/fond.png') or S.render(out+'/fond.png');S.sc.cycles.samples=n_;S.sc.cycles.adaptive_threshold=.04
+            f0=int(os.environ.get('FONDPOSE',0));T,O,R=sol[f0];S.pose(T);VITE or S.tissu(tis[f0]);S.clear();props(S,None,O,R,pr,f0,len(ps),ps[f0],ela);n_=S.sc.cycles.samples;S.sc.cycles.samples=256;S.sc.cycles.adaptive_threshold=.015;os.path.exists(out+'/fond.png') or S.render(out+'/fond.png');S.sc.cycles.samples=n_;S.sc.cycles.adaptive_threshold=.04
         r_=S.sc.render;r_.use_border=True;r_.use_crop_to_border=False;r_.border_min_x,r_.border_min_y=a;r_.border_max_x,r_.border_max_y=b
     for i in range(0,min(len(ps),int(os.environ.get('MAXI',999))),pas):
         if (i//pas)%nt!=tour or (os.environ.get('ZONE') and os.path.exists(f'{out}/{i:03d}.png')):continue # reprise après une coupure

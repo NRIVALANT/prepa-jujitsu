@@ -66,13 +66,15 @@ def poing(O,R,s):
 ANC=A(1.09,0,1.28)
 def trace(seg,n):
     """points de passage [P0,P1,...] et nombre de points par tronçon"""
-    X=[np.array(seg[0],float)];f=[0]
-    for a,b,m in zip(seg,seg[1:],n):
-        X+=[a+(b-a)*(i+1)/m for i in range(m)];f.append(len(X)-1)
+    lib=[len(q)>3 for q in seg];seg=[np.array(q,float)[:3] for q in seg]
+    X=[seg[0]];f=[0]
+    for a,b,m,l in zip(seg,seg[1:],n,lib[1:]):
+        X+=[a+(b-a)*(i+1)/m for i in range(m)];l or f.append(len(X)-1)
     return np.array(X),f
 def bandes(key,p,O,R):
     """renvoie [(points de passage, nb par tronçon, largeur, fermé, plan)]"""
     pr=SEQ[key][1];o=[]
+    import nouveaux;o+=nouveaux.bandes(key,p,O,R)
     def bout(s):
         g,c=poing(O,R,s);b=g-c*.05;return [g+c*.048,g-c*.045,g-c*.085]
     if 'ancre' in pr:
@@ -139,7 +141,7 @@ def ruban(S,X,N,l,ferme=False,ep=.0028,m='ela'):
 def resoudre(key,SOUS=3,tours=2,basY=None):
     if key in ('pont','jambeCote','genouElas'):SOUS=tours=1
     import main as fm,gestes as gl,rig
-    if key in fm.MAIN or key in gl.LENTS or key in ('uchikomi','pompeVite','corde','combo'):rig.SOLIDE.append(1)
+    if key in fm.MAIN or key in gl.LENTS or key in ('uchikomi','pompeVite','corde','combo','bulgare','souleve','pontUne','sautLongueur','tirageLourd','tirageUn','pompeElas','poingElas','gainageSac','kickElas','kickVite','ecart','accel','cercles','auSol'):rig.SOLIDE.append(1)
     ps,ms=images(key);n=len(ps);p_=PIECES['bas']
     if basY is not None:
         from drap import subd
