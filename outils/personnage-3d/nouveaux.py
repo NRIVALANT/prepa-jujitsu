@@ -42,7 +42,7 @@ def pontUne():
         ps,ms=G_().au_sol(G_().aller(x,y,1.,1.,2.,.35,ret=.35,equil=.3,figes=('hL','hR')))
         for p in ps: # les mains suivent le bassin
             Rp=rot(Y,np.radians(p['pitch']))
-            for s in 'LR':p['h'+s]=p['hip']+Rp@A(.185,S1[s]*.205,.095)
+            for s in 'LR':p['h'+s]=p['hip']+Rp@A(.165,S1[s]*.205,.06)
         return ps,ms
     return G_().garde('pontUne',f)
 # --- sauts ---
